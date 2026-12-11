@@ -164,11 +164,11 @@ var STEPS=[
 {id:'can',l:'癌症：一次金或療程給付合計',u:'萬',s:10,min:0,max:10000,def:50},
 {id:'h5',type:'hdr',l:'♿ 重度照護壓力試算'},
 {id:'care_tier',type:'chip',def:0},{id:'care_board',type:'chip',def:0},
-{id:'care_onset',l:'可能幾歲開始需要照護？',u:'歲',s:1,min:0,max:120,blank:true,def:'',h:'請填假設的發生年齡，不預設，也不會替你決定照護幾年。'},
-{id:'severe_base_m',l:'每月未由原計畫或其他財源支應的生活費',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'以今天物價填。只填原計畫及其他財源沒涵蓋的生活費；已含在機構報價內的膳宿不重複填。沒有請填 0，未知留空。'},
-{id:'severe_base_y',l:'基本生活費需支應的年數',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'無預設。只在基本生活費為正數時需要填寫。'},
-{id:'dis_care_m',l:'自訂每月照護費（可覆蓋情境金額）',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'以今天物價填。留空採所選情境金額。已有報價請填實際月費，填 0 表示不用加計照護費。未選情境且留空表示未知。若用補助後自付額，下方不重扣同筆補助。'},
-{id:'dis_care_y',l:'預估要另付照護費的年數',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'無預設。照護的時間不等於平均壽命。只在每月照護費為正數時需要填寫。'},
+{id:'care_onset',l:'可能幾歲開始需要照護？',u:'歲',s:1,min:0,max:120,blank:true,def:'',h:'例如：想試算 75 歲開始，就填 75。照護幾年在下面另外填。'},
+{id:'severe_base_m',l:'每月還缺多少生活費？',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'用今天的金額填。例如：每月要 25,000 元，原計畫和其他來源已付 20,000 元，就填 5,000。都已涵蓋填 0，不確定留空。機構報價已含的餐費、住宿不要再填。'},
+{id:'severe_base_y',l:'這筆生活費要另外付幾年？',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'例如：每月還缺 5,000 元、預計補 2 年，就填 2。上面填 0，這格留空。'},
+{id:'dis_care_m',l:'要用自己的每月照護費嗎？',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'選了基本 30,000 元又想照這個金額算，這格留空。有自己的報價，例如每月 42,000 元，就填 42,000。確定沒有額外照護費才填 0。用今天的金額；已扣的補助，下方不要再扣。'},
+{id:'dis_care_y',l:'這筆照護費預計要付幾年？',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'例如：假設 75 歲開始照護 3 年，就填 3（算 75、76、77 歲）。如果每月照護費是 0，這格留空。'},
 {id:'care_year_inputs',type:'chip',def:0}]},
 {t:'退休與目標',ic:'🎯',lead:'用今天的物價想就好，系統會自動換算通膨。',f:[
 {id:'rmon',l:'退休後每月想花',u:'元',s:5000,min:0,max:1000000,def:65000,h:'用今天的物價來算。'},
@@ -237,7 +237,7 @@ if(x.type==='hdr')return '<div class="hdr">'+x.l+'</div>';
 var h='<div class="f">';
 if(x.type==='text'){h+='<label>'+x.l+'</label><div class="st"><div class="box"><input type="text" autocomplete="off" style="text-align:left;padding:0 14px;font-size:20px" value="'+esc(D[x.id])+'" oninput="setv(\''+x.id+'\',this.value,true)"></div></div>';return h+'</div>'}
 if(x.type==='chip'){h+='<label>'+x.l+'</label>'+(x.h?'<div class="h">'+x.h+'</div>':'')+'<div class="chips"><button class="chip'+(D[x.id]==1?' on':'')+'" onclick="setv(\''+x.id+'\',1)">'+(x.on||'有')+'</button><button class="chip'+(D[x.id]==0?' on':'')+'" onclick="setv(\''+x.id+'\',0)">'+(x.off||'沒有')+'</button></div>';return h+'</div>'}
-h+='<label>'+x.l+'</label>'+(x.h?'<div class="h">'+x.h+'</div>':'')+'<div class="st"><button onclick="bump(\''+x.id+'\',-1)">−</button><div class="box"><input id="in_'+x.id+'" type="number" autocomplete="off" inputmode="decimal" placeholder="'+(x.ph||'')+'" value="'+(D[x.id]===''||D[x.id]==null?'':D[x.id])+'" oninput="setv(\''+x.id+'\',this.value,true)" onchange="this.value=(D[\''+x.id+'\']===\'\'||D[\''+x.id+'\']==null)?\'\':D[\''+x.id+'\']"><span class="u">'+gv(x,'u')+'</span></div><button onclick="bump(\''+x.id+'\',1)">＋</button></div>'+(x.ageOf?'<div class="ahint" id="ah_'+x.id+'">'+ageHint(x.id)+'</div>':'')+(x.live?'<div class="ahint" id="lv_'+x.id+'">'+liveH(x.id)+'</div>':'')+'</div>';
+h+='<label>'+x.l+'</label>'+(x.h?'<div class="h">'+x.h+'</div>':'')+'<div class="st"><button onclick="bump(\''+x.id+'\',-1)">−</button><div class="box"><input id="in_'+x.id+'" type="number" autocomplete="off" inputmode="decimal" '+(x.id==='dis_care_m'?'aria-describedby="care-fee-status" ':'')+'placeholder="'+(x.ph||'')+'" value="'+(D[x.id]===''||D[x.id]==null?'':D[x.id])+'" oninput="setv(\''+x.id+'\',this.value,true)" onchange="this.value=(D[\''+x.id+'\']===\'\'||D[\''+x.id+'\']==null)?\'\':D[\''+x.id+'\']"><span class="u">'+gv(x,'u')+'</span></div><button onclick="bump(\''+x.id+'\',1)">＋</button></div>'+(x.id==='dis_care_m'?'<div id="care-fee-status" role="status" style="margin-top:8px;color:#0f766e;font-size:14px;font-weight:800">'+careFeeStatus()+'</div><button type="button" id="clear-care-fee" onclick="clearCareFee()" style="font-size:14px;padding:8px 10px;margin-top:4px;color:#0f766e;background:#e9f5f3;border:0;border-radius:7px" '+(has('dis_care_m')?'':'hidden')+'>清空這格</button>':'')+(x.ageOf?'<div class="ahint" id="ah_'+x.id+'">'+ageHint(x.id)+'</div>':'')+(x.live?'<div class="ahint" id="lv_'+x.id+'">'+liveH(x.id)+'</div>':'')+'</div>';
 return h}
 function gv(x,k){return typeof x[k]==='function'?x[k]():x[k]}
 function byId(id){for(var i=0;i<ALL.length;i++)if(ALL[i].id===id)return ALL[i]}
@@ -404,8 +404,8 @@ function carePlan(R){
 function careOnsetInput(){
  var s=careSpan(),r=calc(),p=carePlan(r);
  if(s.reason)return '<div class="h" style="margin-bottom:12px">'+s.reason+'</div>';
- var h='<div class="f"><label for="care-alloc">發生當年可專供照護的存款與投資</label><div class="h">原計畫推估 '+s.start+' 歲年初流動資產：<b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'</b>。只填願意動用的部分，先保留退休、緊急預備金及不可變現資產。填發生當年金額，沒有請填 0，不會自動帶入。</div><div class="st"><div class="box"><input id="care-alloc" type="number" autocomplete="off" inputmode="decimal" min="0" step="any" value="'+(p.alloc==null?'':p.alloc)+'" oninput="careRecord(this,\'alloc\','+s.start+')"><span class="u">萬</span></div></div><div class="h" id="care-alloc-status">'+p.assetReason+'</div></div>';
- h+='<div class="f"><label>各歲已確認可用的給付</label><div class="h">以給付當年的萬元填寫。失能／長照保險只填已確認能並領的合計；政府現金另填。確認沒有請填 0，留空未確認，不先扣抵。服務補助只能扣尚未折抵的核定照護費；若填的是補助後自付額，服務補助填 0。</div><details open><summary style="padding:10px 0;font-weight:800">填寫各歲給付（'+s.y+' 年）</summary>';
+ var h='<div class="f"><label for="care-alloc">那一年，你願意拿多少錢來照護？</label><div class="h">原計畫推估 '+s.start+' 歲年初流動資產：<b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'</b>（參考）。先留好退休和緊急用的錢。若那一年願意從可動用的存款與投資拿出 70 萬，就填 70，不是 700,000；沒有可用的錢就填 0。不會自動帶入。</div><div class="st"><div class="box"><input id="care-alloc" type="number" autocomplete="off" inputmode="decimal" min="0" step="any" value="'+(p.alloc==null?'':p.alloc)+'" oninput="careRecord(this,\'alloc\','+s.start+')"><span class="u">萬</span></div></div><div class="h" id="care-alloc-status">'+p.assetReason+'</div></div>';
+ h+='<div class="f"><label>每年確定會拿到哪些給付？</label><div class="h">按實際收到的年齡填，單位是萬。例如：76 歲確定領保險 10 萬，就在 76 歲的「保險現金」填 10；政府發的現金另填。確定沒有填 0，不確定就留空，先不扣。保險只合計已確認能一起領的金額。<br><br>服務補助不是現金。例如：核定補助 3 萬，可抵的照護費是 2 萬，兩格各填 3 和 2，試算只扣 2 萬。若月費已先扣掉這筆補助，服務補助填 0。</div><details open><summary style="padding:10px 0;font-weight:800">填寫各歲給付（'+s.y+' 年）</summary>';
  var book=(D.care_offsets||{})[s.start]||{};
  for(var i=0;i<s.y;i++){
   var a=s.start+i,qq=book[a]||{},fields=[['p','保險現金'],['g','政府現金']];if(i<s.cy&&s.m>0)fields.push(['u','核定服務補助'],['e','其中可抵的合格照護費']);
@@ -421,7 +421,9 @@ function careRecord(input,key,age){
  if(key==='alloc')book[age]=v;else{var onset=num('care_onset');var events=book[onset]||(book[onset]={});if(!events[age])events[age]={};events[age][key]=v}
  clearRenderedReport();touched();
 }
-function careRefresh(){var e=document.getElementById('care-year-inputs');if(!e)return;var s=careSpan(),key=JSON.stringify(s);if(e.dataset.signature!==key){e.dataset.signature=key;e.innerHTML=careOnsetInput()}else{var a=document.getElementById('care-alloc-status');if(a)a.textContent=carePlan(calc()).assetReason;}}
+function careFeeStatus(){var t=CARE_TIERS[num('care_tier')];if(has('dis_care_m'))return num('dis_care_m')===0?'已填 0：不加計照護費。':'使用你填的月費：'+fmt(num('dis_care_m'))+' 元。';return t?'留空：使用「'+t.name+'」每月 '+fmt(t.m)+' 元。':'留空且未選預算：照護費還未確認。';}
+function clearCareFee(){var e=document.getElementById('in_dis_care_m');if(e){e.value='';setv('dis_care_m','',true);e.focus({preventScroll:true});}}
+function careRefresh(){var status=document.getElementById('care-fee-status');if(status){status.textContent=careFeeStatus();document.getElementById('clear-care-fee').hidden=!has('dis_care_m');}var e=document.getElementById('care-year-inputs');if(!e)return;var s=careSpan(),key=JSON.stringify(s);if(e.dataset.signature!==key){e.dataset.signature=key;e.innerHTML=careOnsetInput()}else{var a=document.getElementById('care-alloc-status');if(a)a.textContent=carePlan(calc()).assetReason;}}
 function careWan(v){return fmt(v,4)+' 萬';}
 function severeCare(R){
  if(careSkipped())return '<p class="care-skipped-note" style="color:#475569;font-weight:700">'+CARE_SKIP_NOTE+'</p>';
