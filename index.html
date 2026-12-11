@@ -500,6 +500,21 @@ function severeCare(R){
  if(p.missing)h+='<p style="color:#92400e">部分給付未確認，暫不扣抵；結果不是資格判定。</p>';
  return h+'</section>';
 }
+function careFundingCurve(R){
+ var p=R.care;if(!p||p.reason||p.invalid||!p.rows||!p.rows.length)return '';
+ if(p.assetReason)return '<div class="card care-funding-curve"><h2>重度照護資金曲線</h2><p>照護預備金尚未確認，暫不畫資金曲線。</p></div>';
+ var rows=p.rows,n=rows.length,onset=rows[0].a,end=rows[n-1].a,spent=rows.find(function(r){return r.begin>0.000001&&r.end<=0.000001}),peak=Math.max(1,p.alloc,...rows.map(function(r){return r.loss})),unit=10**Math.floor(Math.log10(peak/4)),ticks=[1,2,2.5,5,10],step=ticks.map(function(v){return v*unit}).find(function(v){return v>=peak/4&&v>=1})||Math.ceil(peak/4),max=step*4;
+ var x=function(i){return 51+i*325/(n+0.5)}, y=function(v){return 194-v/max*154}, bar=Math.min(24,Math.max(2,325/(n+0.5)*0.45)), reds='#b42318', green='#0f766e';
+ var g='<svg class="care-funding-svg" viewBox="0 0 397 231" role="img" aria-label="照護預備金餘額折線和各年未支應金額長條圖，單位萬元" style="width:100%;height:auto;display:block;font:14px system-ui,sans-serif;color:#334155" xmlns="http://www.w3.org/2000/svg"><text x="8" y="18" font-weight="700" fill="#334155">萬</text>';
+ for(var j=0;j<=4;j++){var v=j*step,yy=y(v);g+='<line x1="48" y1="'+yy+'" x2="388" y2="'+yy+'" stroke="#e2e8f0"/><text x="44" y="'+(yy+5)+'" font-size="12" fill="#334155" text-anchor="end">'+fmt(v)+'</text>';}
+ var path='M '+x(0)+' '+y(p.alloc);rows.forEach(function(r,i){var xx=x(i+1),h=y(0)-y(r.loss);if(r.loss>0.000001)g+='<rect x="'+(xx-bar/2)+'" y="'+(194-h)+'" width="'+bar+'" height="'+h+'" fill="'+reds+'" opacity="0.76"/>';path+=' L '+xx+' '+y(r.end);});
+ g+='<path d="'+path+'" fill="none" stroke="'+green+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+ g+='<circle cx="'+x(0)+'" cy="'+y(p.alloc)+'" r="4" fill="'+green+'"/><text x="'+x(0)+'" y="216" fill="#334155" text-anchor="start" font-size="12">起點</text>';
+ rows.forEach(function(r,i){var tick=n<=8||i===n-1||((i+1)%Math.ceil(n/6)===0&&i<n-2),xx=x(i+1);if(tick)g+='<text x="'+xx+'" y="216" fill="#334155" text-anchor="middle" font-size="12">'+r.a+'</text>';if(n<=12||r===spent)g+='<circle cx="'+xx+'" cy="'+y(r.end)+'" r="3.25" fill="'+green+'" stroke="white" stroke-width="1"/>';});
+ var reserve=p.alloc===0?'起始未預留照護金':spent?spent.a+' 歲年內用完':'至 '+end+' 歲仍有 '+careWan(p.avail),loss=p.first===null?'試算期間未出現不足':'首度不足 '+p.first+' 歲，期間合計 '+careGapWan(p.short);
+ return '<div class="card care-funding-curve" style="border-left:5px solid #0f766e"><h2>重度照護資金曲線</h2><p class="lead">'+onset+' 歲開始｜起始預備金 '+careWan(p.alloc)+'</p><p style="font-size:16px"><b>'+reserve+'</b><br>'+loss+'</p><div style="display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;margin-top:8px"><b style="color:'+green+'">━ 照護金年末餘額</b><b style="color:'+reds+'">■ 各年還差多少</b></div>'+g+'<text x="391" y="229" text-anchor="end" fill="#334155" font-size="11">歲</text></svg><p style="font-size:13px;color:#475569">退休主計畫資金另算，不併入這張圖。'+(p.livingPending||p.missing?'初估：'+[p.livingPending?'未填額外生活費':null,p.missing?'未確認給付':null].filter(Boolean).join('、')+'不計。':'')+'金額及各年明細見下方。</p></div>';
+}
+
 function careLedger(R){
  var p=R.care;if(!p||p.reason||p.invalid||!p.rows.length)return '';
  var h='';
@@ -892,7 +907,7 @@ h+='<div class="legend" style="margin-top:8px"><span><i style="background:'+(R.d
 h+=growthCard(R);h+=mcCard(R);h+=swrCard(R);h+=retCard(R);h+=fundCards();
 h+=freeCard();
 // protection
-h+=protCard(R)+careLedger(R);
+h+=protCard(R)+careFundingCurve(R)+careLedger(R);
 // legacy
 h+='<div class="card">'+QA('🎁','資產會超過遺產稅免稅額嗎？',R.estOver>0?'可能超過：淨資產比 116 年免稅額多約 '+wan(R.estOver)+'。':'目前淨資產低於免稅額。',R.estOver>0?'o':'g')+'';
 h+='<div class="lead">淨資產 '+wan(R.net)+'，對照遺產稅免稅額：</div>';
