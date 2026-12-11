@@ -492,16 +492,81 @@ function severeCare(R){
  if(p.reason)return h+'<p style="color:#92400e;font-weight:800">'+p.reason+' 尚未評估照護缺口。</p></section>';
  if(!p.y&&p.livingPending)return h+'<p style="color:#92400e">每月新增照護費為 0，未填的生活費尚未評估。</p></section>';
  h+='<p><b>'+p.start+' 歲開始</b>。'+(p.override?'自訂':'情境')+'照護費 '+fmt(p.m)+' 元／月'+(p.m>0?' × '+p.cy+' 年':'')+(p.livingPending?'；未填額外生活費不納入':p.b>0?'；另加生活費 '+fmt(p.b)+' 元／月 × '+p.by+' 年':'；無額外生活費')+'。</p>';
- h+='<p><b>原計畫 '+p.start+' 歲年初流動資產：</b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'。<br><b>指定可供照護：</b>'+(p.alloc===null?'未填':careWan(p.alloc))+'。</p><p class="care-ordinary-budget">原計畫退休生活費 '+fmt(num('rmon'),2)+' 元／月（今天價格），到照護後仍由原計畫計算，不扣照護池。兩者分開試算，未驗證同一筆資產是否都夠用。</p>';
+ h+='<p><b>原計畫 '+p.start+' 歲年初流動資產：</b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'。<br><b>指定可供照護：</b>'+(p.alloc===null?'未填':careWan(p.alloc))+'。</p><p class="care-ordinary-budget">原計畫退休生活費 '+fmt(num('rmon'),2)+' 元／月（今天價格），到照護後仍由原計畫計算，不扣照護池。'+(R.careJoint&&!R.careJoint.reason?'合併情境會先留基本生活費，再從可動用資產補照護差額；原退休主計畫不變。':'這裡只算預備金，沒有與主計畫合併。')+'</p>';
  if(p.invalid)return h+'<p style="color:#92400e">請檢查合格服務費：只能填當年照護費中尚未折抵的部分。修正前不列缺口。</p></section>';
  if(p.assetReason)h+='<p style="color:#92400e">'+p.assetReason+' 暫不列首個短缺年齡與自備缺口。</p>';
+ else if(R.careJoint&&!R.careJoint.reason)h+='<p><b>扣照護預備金與可動用資產後還差多少，請看下方資金曲線及逐年明細。</b></p>';
  else h+='<p><b>'+(p.livingPending||p.missing?'初估：':'')+'共動用 '+careWan(p.used)+'；'+(p.first===null?'未出現不足':'首個不足 '+p.first+' 歲，期間累計未支應 '+careGapWan(p.short))+'。</b> 期末尚餘指定照護資產 '+careWan(p.avail)+'，不假設額外投資收益、薪資或追加存款。</p>';
  h+='<p><b>照護期間費用 '+careWan(p.total)+'</b>；逐年扣已確認給付後，尚需 '+careGapWan(p.gap)+'。年費按今日月費 × 12 計，再調整通膨（'+fmt(p.cpi*100,2)+'%）。各歲給付採當年金額；現金可留到後年，服務補助不能。逐年試算不代表每月都夠用。</p><p class="care-round-note" style="font-size:13px;color:#475569">各筆金額與合計分別四捨五入到萬元，顯示數字加總可能不同；缺口仍按原始金額計算。</p>';
  if(p.missing)h+='<p style="color:#92400e">部分給付未確認，暫不扣抵；結果不是資格判定。</p>';
  return h+'</section>';
 }
+/* Pure annual branch for the post-retirement horizon; reference baseline is untouched. */
+function careCombinedYears(options){
+ var reserve=options.reserve, liquid=options.opening-reserve, rows=[], firstCare=null, firstLiving=null, firstReserveDry=null;
+ if(!Number.isFinite(reserve)||!Number.isFinite(liquid)||reserve<0||liquid<-0.000001||!['living','care'].includes(options.priority))throw new Error('Unconfirmed care scenario inputs');
+ liquid=Math.max(0,liquid);
+ for(var y of options.years){
+  var init=liquid, reserveStart=reserve, available=(liquid+y.lump)*(1+y.rate),ordinaryNet=y.ordinarySpend-y.ordinaryIncome;
+  if(ordinaryNet<0)available-=ordinaryNet;
+  var livingNeed=Math.max(ordinaryNet,0), careNeed=Math.max(y.careNet,0), reserveUse=Math.min(reserve,careNeed);
+  var liveDraw,assetDraw;
+  if(options.priority==='living'){
+   liveDraw=Math.min(available,livingNeed);available-=liveDraw;assetDraw=Math.min(available,careNeed-reserveUse);available-=assetDraw;
+  }else{
+   assetDraw=Math.min(available,careNeed-reserveUse);available-=assetDraw;liveDraw=Math.min(available,livingNeed);available-=liveDraw;
+  }
+  var livingGap=livingNeed-liveDraw,careGap=careNeed-reserveUse-assetDraw;
+  liquid=available;reserve-=reserveUse;
+  if(firstReserveDry===null&&reserveStart>0.000001&&reserve<=0.000001)firstReserveDry=y.age;
+  if(firstLiving===null&&livingGap>0.000001)firstLiving=y.age;
+  if(firstCare===null&&careGap>0.000001)firstCare=y.age;
+  rows.push({a:y.age,init:init,lump:y.lump,ordinarySpend:y.ordinarySpend,ordinaryIncome:y.ordinaryIncome,liveDraw:liveDraw,livingGap:livingGap,careNeed:careNeed,reserveStart:reserveStart,reserveUse:reserveUse,assetDraw:assetDraw,careGap:careGap,reserveEnd:reserve,liquidEnd:liquid});
+ }
+ return {rows:rows,firstCare:firstCare,firstLiving:firstLiving,firstReserveDry:firstReserveDry,reserve:reserve,liquid:liquid};
+}
+
+/* Staging only. Supply the confirmed same-year priority explicitly before integrating. */
+function careCombinedFromPlan(R,p,priority){
+ if(!p||p.reason||p.invalid||p.assetReason)return {reason:'先確認照護需求和預備金，才合併試算。'};
+ var now=num('age'),ret=Math.max(now,num('ret')),life=Math.max(num('life'),ret+1),cpi=ecpi()/100,rate=num('ror2')/100;
+ if(p.start<ret)return {reason:'照護早於退休，尚未合併試算。'};
+ if(p.start>=life)return {reason:'開始照護時已到退休計畫終點，沒有可共用的後續年度。'};
+ if(R.depl!==null&&R.depl<=p.start)return {reason:'主計畫在照護開始前已用完資金；不能用現有預測作合併試算。'};
+ var is3=typeof srcList==='function',lumps=is3?srcList(ret).filter(function(x){return !x.m&&x.a<life;}):[],rows=new Map(p.rows.map(function(r){return [r.a,r];})),years=[];
+ for(var a=p.start;a<life;a++){
+  var care=rows.get(a),lump=is3&&a>p.start?lumps.filter(function(x){return x.a===a;}).reduce(function(sum,x){return sum+num(x.k+'_v');},0):0;
+  years.push({age:a,lump:lump,rate:rate,ordinarySpend:num('rmon')*12/10000*Math.pow(1+cpi,a-now),ordinaryIncome:is3?penAt(a,ret)*12/10000+passX(a):penM()*12/10000,careNet:care?care.net:0});
+ }
+ var result=careCombinedYears({opening:p.forecast,reserve:p.alloc,priority:priority,years:years});
+ return Object.assign(result,{life:life,careEnd:p.rows.length?p.rows[p.rows.length-1].a:null,partialCare:p.rows.some(function(r){return r.a>=life;}),careInitial:p.alloc});
+}
+
+function careCombinedView(p,c){
+ var h='<div class="card care-funding-curve care-combined" style="border-left:5px solid #0f766e"><h2>重度照護資金曲線</h2>';
+ var years=c.rows.filter(function(r){return r.a<=c.careEnd;}),last=years[years.length-1], t=c.rows[c.rows.length-1], sum=function(k){return years.reduce(function(v,r){return v+r[k];},0);}, sample=p.livingPending||p.missing;
+ h+='<p class="lead">'+p.start+' 歲開始｜照護預備金 '+careWan(p.alloc)+'，其餘可動用資產 '+careWan(p.forecast-p.alloc)+'</p><p style="font-size:14px">先留基本生活費。照護預備金不夠時，只補當年的照護差額。</p>';
+ h+='<p class="care-combined-totals" style="font-size:16px"><b>'+(sample?'初估：':'')+'照護共動用預備金 '+careWan(sum('reserveUse'))+'，另由可動用資產補 '+careGapWan(sum('assetDraw'))+'。</b><br>'+ (c.firstReserveDry===null?'照護預備金未用完或未提撥':c.firstReserveDry+' 歲年內用完照護預備金')+'<br>'+(c.firstCare===null?'所列年度未見照護不足':'照護首次不足 '+c.firstCare+' 歲，合計 '+careGapWan(sum('careGap')))+'<br>'+(c.firstLiving===null?'至退休計畫終點前未見基本生活費不足':'基本生活費首次不足 '+c.firstLiving+' 歲')+'</p>';
+ h+=careCombinedGraph(years,'reserveEnd','careGap',p.alloc,'照護預備金年末餘額','照護仍不足','#0f766e');
+ h+=careCombinedGraph(c.rows,'liquidEnd','livingGap',p.forecast-p.alloc,'可動用資產年末餘額','基本生活費仍不足','#1d4ed8');
+ h+='<p style="font-size:13px;color:#475569">'+last.a+' 歲年末可動用資產 '+careWan(last.liquidEnd)+'。圖中可動用資產不含照護預備金；原退休主計畫不變。按年估算，不代表每月都夠用。'+(sample?''+[p.livingPending?'未填的額外生活費':'',p.missing?'未確認的給付':''].filter(Boolean).join('、')+'不計。':'')+(c.partialCare?'有照護年度超過退休計畫終點，不列入合併試算。':'')+'</p></div>';
+ return h;
+}
+function careCombinedGraph(rows,balance,gap,opening,lineLabel,barLabel,color){
+ var n=rows.length, peak=Math.max(1,opening,...rows.map(function(r){return Math.max(r[balance],r[gap]);})),power=10**Math.floor(Math.log10(peak/4)),step=[1,2,2.5,5,10].map(function(v){return v*power;}).find(function(v){return v>=peak/4&&v>=1;})||1;
+ var x=function(i){return 51+i*320/(n+0.5);},y=function(v){return 172-v/(step*4)*142;},sw=Math.min(23,Math.max(1,320/(n+0.5)*0.5)),red='#b42318',path='M '+x(0)+' '+y(opening),g='<svg class="care-combined-svg" role="img" aria-label="'+lineLabel+'與'+barLabel+'，單位萬元" viewBox="0 0 397 211" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;font:14px system-ui,sans-serif"><text x="11" y="15" fill="#334155">萬</text>';
+ for(var j=0;j<=4;j++){var yy=y(j*step);g+='<line x1="49" y1="'+yy+'" x2="382" y2="'+yy+'" stroke="#e2e8f0"/><text x="45" y="'+(yy+4)+'" text-anchor="end" font-size="12" fill="#334155">'+fmt(j*step)+'</text>';}
+ var marks='<circle cx="'+x(0)+'" cy="'+y(opening)+'" r="4" fill="'+color+'"/><text x="'+x(0)+'" y="194" fill="#334155" font-size="12">起點</text>';
+ rows.forEach(function(r,i){var xx=x(i+1),yy=y(r[balance]),b=y(r[gap]);path+=' L '+xx+' '+yy;
+ if(r[gap]>0.000001)g+='<rect data-age="'+r.a+'" x="'+(xx-sw/2)+'" y="'+b+'" width="'+sw+'" height="'+(172-b)+'" fill="'+red+'" opacity="0.78"/>';
+ if(n<=12)marks+='<circle cx="'+xx+'" cy="'+yy+'" r="3" fill="'+color+'" stroke="white" stroke-width="1"/>';
+ if(n<=8||i===n-1||(i<n-2&&(i+1)%Math.ceil(n/6)===0))marks+='<text x="'+xx+'" y="194" fill="#334155" text-anchor="middle" font-size="12">'+r.a+'</text>';});
+ return '<div class="care-graph-panel" style="margin-top:10px;font-size:13px"><b style="color:'+color+'">━ '+lineLabel+'</b>　<b style="color:'+red+'">■ '+barLabel+'</b>'+g+'<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/>'+marks+'<text x="385" y="208" text-anchor="end" fill="#334155" font-size="11">歲</text></svg></div>';
+}
+
 function careFundingCurve(R){
  var p=R.care;if(!p||p.reason||p.invalid||!p.rows||!p.rows.length)return '';
+ if(R.careJoint&&!R.careJoint.reason)return careCombinedView(p,R.careJoint);
  if(p.assetReason)return '<div class="card care-funding-curve"><h2>重度照護資金曲線</h2><p>照護預備金尚未確認，暫不畫資金曲線。</p></div>';
  var rows=p.rows,n=rows.length,onset=rows[0].a,end=rows[n-1].a,spent=rows.find(function(r){return r.begin>0.000001&&r.end<=0.000001}),peak=Math.max(1,p.alloc,...rows.map(function(r){return r.loss})),unit=10**Math.floor(Math.log10(peak/4)),ticks=[1,2,2.5,5,10],step=ticks.map(function(v){return v*unit}).find(function(v){return v>=peak/4&&v>=1})||Math.ceil(peak/4),max=step*4;
  var x=function(i){return 51+i*325/(n+0.5)}, y=function(v){return 194-v/max*154}, bar=Math.min(24,Math.max(2,325/(n+0.5)*0.45)), reds='#b42318', green='#0f766e';
@@ -512,15 +577,15 @@ function careFundingCurve(R){
  g+='<circle cx="'+x(0)+'" cy="'+y(p.alloc)+'" r="4" fill="'+green+'"/><text x="'+x(0)+'" y="216" fill="#334155" text-anchor="start" font-size="12">起點</text>';
  rows.forEach(function(r,i){var tick=n<=8||i===n-1||((i+1)%Math.ceil(n/6)===0&&i<n-2),xx=x(i+1);if(tick)g+='<text x="'+xx+'" y="216" fill="#334155" text-anchor="middle" font-size="12">'+r.a+'</text>';if(n<=12||r===spent)g+='<circle cx="'+xx+'" cy="'+y(r.end)+'" r="3.25" fill="'+green+'" stroke="white" stroke-width="1"/>';});
  var reserve=p.alloc===0?'起始未留照護預備金':spent?spent.a+' 歲年內用完':'至 '+end+' 歲仍有 '+careWan(p.avail),loss=p.first===null?'試算期間未出現不足':'首度不足 '+p.first+' 歲，期間合計 '+careGapWan(p.short);
- return '<div class="card care-funding-curve" style="border-left:5px solid #0f766e"><h2>重度照護資金曲線</h2><p class="lead">'+onset+' 歲開始｜起始照護預備金 '+careWan(p.alloc)+'</p><p style="font-size:16px"><b>'+reserve+'</b><br>'+loss+'</p><div style="display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;margin-top:8px"><b style="color:'+green+'">━ 照護預備金年末餘額</b><b style="color:'+reds+'">■ 各年還差多少</b></div>'+g+'<text x="391" y="229" text-anchor="end" fill="#334155" font-size="11">歲</text></svg><p style="font-size:13px;color:#475569">退休主計畫資金另算，不併入這張圖。'+(p.livingPending||p.missing?'初估：'+[p.livingPending?'未填額外生活費':null,p.missing?'未確認給付':null].filter(Boolean).join('、')+'不計。':'')+'金額及各年明細見下方。</p></div>';
+ return '<div class="card care-funding-curve" style="border-left:5px solid #0f766e"><h2>重度照護資金曲線</h2><p class="lead">'+onset+' 歲開始｜起始照護預備金 '+careWan(p.alloc)+'</p><p style="font-size:16px"><b>'+reserve+'</b><br>'+loss+'</p><div style="display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;margin-top:8px"><b style="color:'+green+'">━ 照護預備金年末餘額</b><b style="color:'+reds+'">■ 各年還差多少</b></div>'+g+'<text x="391" y="229" text-anchor="end" fill="#334155" font-size="11">歲</text></svg><p style="font-size:13px;color:#475569">僅試算照護預備金。'+(R.careJoint&&R.careJoint.reason?R.careJoint.reason:'退休主計畫資金另算。')+(p.livingPending||p.missing?'初估：'+[p.livingPending?'未填額外生活費':null,p.missing?'未確認給付':null].filter(Boolean).join('、')+'不計。':'')+'金額及各年明細見下方。</p></div>';
 }
 
 function careLedger(R){
  var p=R.care;if(!p||p.reason||p.invalid||!p.rows.length)return '';
- var h='';
- p.rows.forEach(function(r,i){
-  if(i%5===0)h+='<div class="card care-year-ledger" style="border-left:5px solid #3b82f6"><h2 style="font-size:17px">重度照護逐年明細（'+r.a+' 至 '+p.rows[Math.min(i+4,p.rows.length-1)].a+' 歲）</h2>';
-  h+='<div class="care-year-row" style="padding:6px 8px;margin:4px 0;border:1px solid #e2e8f0;border-radius:7px;color:#334155;font-size:13px;line-height:1.4"><b>'+r.a+' 歲'+(r.pending?'（有待確認給付）':'')+'</b>　額外生活 '+(p.livingPending?'未計':careWan(r.base))+'｜照護 '+careWan(r.care)+(r.regular===null?'':'<br>原計畫退休生活 '+careWan(r.regular)+'（參考，不扣照護池）')+'<br>保險 '+careWan(r.ins)+'｜政府現金 '+careWan(r.gov)+'｜抵服務 '+careWan(r.svc)+(r.carry>0?'｜前期給付留存 '+careWan(r.carry):'')+'<br>扣給付後需自備 '+careGapWan(r.net)+(r.draw===null?'':'｜照護池 '+careWan(r.begin)+' → '+careWan(r.end)+'｜未支應 '+careGapWan(r.loss))+'</div>';
+ var h='',c=R.careJoint,joint=c&&!c.reason?new Map(c.rows.map(function(r){return [r.a,r];})):null;
+ p.rows.forEach(function(r,i){var j=joint&&joint.get(r.a);
+  if(i%5===0)h+='<div class="card care-year-ledger" style="border-left:5px solid #3b82f6"><h2 style="font-size:17px">重度照護逐年明細（'+r.a+' 至 '+p.rows[Math.min(i+4,p.rows.length-1)].a+' 歲）</h2><p style="font-size:12px;color:#475569">明細及合計各自四捨五入，按原始金額計算。</p>';
+  h+='<div class="care-year-row" style="padding:6px 8px;margin:4px 0;border:1px solid #e2e8f0;border-radius:7px;color:#334155;font-size:13px;line-height:1.4"><b>'+r.a+' 歲'+(r.pending?'（有待確認給付）':'')+'</b>　額外生活 '+(p.livingPending?'未計':careWan(r.base))+'｜照護 '+careWan(r.care)+(r.regular===null?'':'<br>原計畫退休生活 '+careWan(r.regular)+(j?'（合併情境先支應）':'（參考，不扣照護池）'))+'<br>保險 '+careWan(r.ins)+'｜政府現金 '+careWan(r.gov)+'｜抵服務 '+careWan(r.svc)+(r.carry>0?'｜前期給付留存 '+careWan(r.carry):'')+'<br>扣給付後需自備 '+careGapWan(r.net)+(j?'<br>照護預備金動用 '+careWan(j.reserveUse)+'，年末剩 '+careWan(j.reserveEnd)+'<br>可動用資產補照護 '+careGapWan(j.assetDraw)+'，年末剩 '+careWan(j.liquidEnd)+'<br><b>照護仍不足 '+careGapWan(j.careGap)+'｜基本生活仍不足 '+careGapWan(j.livingGap)+'</b>':joint?'<br>已超出退休計畫終點（此列只算照護預備金）'+(r.draw===null?'':'，未支應 '+careGapWan(r.loss)):(r.draw===null?'':'｜照護池 '+careWan(r.begin)+' → '+careWan(r.end)+'｜預備金未支應 '+careGapWan(r.loss)))+'</div>';
   if(i%5===4||i===p.rows.length-1)h+='</div>';
  });
  return h;
@@ -649,7 +714,7 @@ var ey=Math.max(num('eduy'),1),rr=eror1()/100/12,ff=0;for(var q=0;q<ey*12;q++)ff
 R.eduMon=(num('edu')>0)?Math.ceil(num('edu')*10000/ff/100)*100:0;
 // 備用金
 R.emNeed=outgo*6/10000;R.emGap=Math.max(R.emNeed-cash,0);
- if(!careSkipped()){R.care=carePlan(R);var q=R.care;if(!q.reason&&!q.invalid)R.prot.push({k:'重度照護',ic:'♿',dis:true,costPending:q.livingPending,dKnown:!q.missing&&!q.livingPending,need:q.total,priv:Math.max(q.total-q.gap-q.services,0),soc:0,confirmedSoc:q.services,gap:q.gap,potentialGap:q.gap,basis:'按選定發生年齡逐年試算；缺口未扣專供照護資產。'});}
+ if(!careSkipped()){R.care=carePlan(R);var q=R.care;R.careJoint=q.rows&&q.rows.length?careCombinedFromPlan(R,q,'living'):null;if(!q.reason&&!q.invalid)R.prot.push({k:'重度照護',ic:'♿',dis:true,costPending:q.livingPending,dKnown:!q.missing&&!q.livingPending,need:q.total,priv:Math.max(q.total-q.gap-q.services,0),soc:0,confirmedSoc:q.services,gap:q.gap,potentialGap:q.gap,basis:'按選定發生年齡逐年試算；缺口未扣專供照護資產。'});}
  var sProt=0,scoredProt=0;R.prot.forEach(function(p){if((p.dis&&(!p.dKnown||p.need===0))||(p.ltc&&(!p.lKnown||p.need===0)))return;scoredProt++;sProt+=p.need>0?clamp((p.priv+(p.confirmedSoc!=null?p.confirmedSoc:p.soc))/p.need,0,1)*100:100});sProt=sProt/Math.max(scoredProt,1);
 R.dim=[{k:'備用金',s:sEm},{k:'儲蓄力',s:sSav},{k:'負債',s:sDebt},{k:'保障',s:sProt}];if(R.asm)R.dim.push({k:'退休',s:clamp(R.ach*100,0,100)});
 var sm=0;R.dim.forEach(function(d){sm+=d.s});R.score=Math.round(sm/R.dim.length);
