@@ -424,7 +424,8 @@ function careRecord(input,key,age){
 function careFeeStatus(){var t=CARE_TIERS[num('care_tier')];if(has('dis_care_m'))return num('dis_care_m')===0?'已填 0：不加計照護費。':'使用你填的月費：'+fmt(num('dis_care_m'))+' 元。';return t?'留空：使用「'+t.name+'」每月 '+fmt(t.m)+' 元。':'留空且未選預算：照護費還未確認。';}
 function clearCareFee(){var e=document.getElementById('in_dis_care_m');if(e){e.value='';setv('dis_care_m','',true);e.focus({preventScroll:true});}}
 function careRefresh(){var status=document.getElementById('care-fee-status');if(status){status.textContent=careFeeStatus();document.getElementById('clear-care-fee').hidden=!has('dis_care_m');}var e=document.getElementById('care-year-inputs');if(!e)return;var s=careSpan(),key=JSON.stringify(s);if(e.dataset.signature!==key){e.dataset.signature=key;e.innerHTML=careOnsetInput()}else{var a=document.getElementById('care-alloc-status');if(a)a.textContent=carePlan(calc()).assetReason;}}
-function careWan(v){return fmt(v,4)+' 萬';}
+function careWan(v){return fmt(v)+' 萬';}
+function careGapWan(v){return v>0.000001&&v<0.5?'不到 1 萬':careWan(v);}
 function severeCare(R){
  if(careSkipped())return '<p class="care-skipped-note" style="color:#475569;font-weight:700">'+CARE_SKIP_NOTE+'</p>';
  var p=R.care||carePlan(R),h='<section class="severe-care" style="margin:14px 0;padding:13px;border:2px solid #2563eb;border-radius:14px;background:#f8fafc;color:#1e293b"><b style="font-size:20px">重度照護壓力試算</b><div>與退休主計畫分開，僅試算一種情境，不預測發生年齡、照護長度或給付資格。</div>';
@@ -432,9 +433,9 @@ function severeCare(R){
  h+='<p><b>假設 '+p.start+' 歲起</b>：'+(p.tier?p.tier.name+'預算情境。'+p.tier.desc+' ':'自訂照護預算。')+'基本生活未被原計畫或其他財源涵蓋部分 '+fmt(p.b)+' 元／月'+(p.b>0?' × '+p.by+' 年':'')+'；'+(p.override?'自訂':'情境')+'照護費 '+fmt(p.m)+' 元／月'+(p.m>0?' × '+p.cy+' 年':'')+'。兩項並行，膳宿重複部分不計。</p>';
  h+='<p><b>原計畫 '+p.start+' 歲年初流動資產：</b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'。<br><b>指定可供照護：</b>'+(p.alloc===null?'未填':careWan(p.alloc))+'。退休主計畫未被改寫。</p>';
  if(p.invalid)return h+'<p style="color:#92400e">請檢查合格服務費：只能填當年照護費中尚未折抵的部分。修正前不列缺口。</p></section>';
- h+='<p><b>照護期間費用 '+careWan(p.total)+'</b>；逐年扣已確認給付後，尚需 '+careWan(p.gap)+'。年支出＝今日月費 × 12 × (1＋通膨率 '+fmt(p.cpi*100,2)+'%)<sup>距今年數</sup>。各歲給付用當年金額；已確認現金有剩餘可留到本情境下一年，服務補助不能結轉。年度試算不表示年內每月都夠用。</p>';
+ h+='<p><b>照護期間費用 '+careWan(p.total)+'</b>；逐年扣已確認給付後，尚需 '+careGapWan(p.gap)+'。年支出＝今日月費 × 12 × (1＋通膨率 '+fmt(p.cpi*100,2)+'%)<sup>距今年數</sup>。各歲給付用當年金額；已確認現金有剩餘可留到本情境下一年，服務補助不能結轉。年度試算不表示年內每月都夠用。</p><p class="care-round-note" style="font-size:13px;color:#475569">各筆金額與合計分別四捨五入到萬元，顯示數字加總可能不同；缺口仍按原始金額計算。</p>';
  if(p.assetReason)h+='<p style="color:#92400e">'+p.assetReason+' 暫不列首個短缺年齡與自備缺口。</p>';
- else h+='<p><b>共動用 '+careWan(p.used)+'；'+(p.first===null?'未出現不足':'首個不足 '+p.first+' 歲，期間累計未支應 '+careWan(p.short))+'。</b> 期末尚餘指定照護資產 '+careWan(p.avail)+'，不假設額外投資收益、薪資或追加存款。</p>';
+ else h+='<p><b>共動用 '+careWan(p.used)+'；'+(p.first===null?'未出現不足':'首個不足 '+p.first+' 歲，期間累計未支應 '+careGapWan(p.short))+'。</b> 期末尚餘指定照護資產 '+careWan(p.avail)+'，不假設額外投資收益、薪資或追加存款。</p>';
  if(p.missing)h+='<p style="color:#92400e">部分給付未確認，暫不扣抵；結果不是資格判定。</p>';
  return h+'</section>';
 }
@@ -443,7 +444,7 @@ function careLedger(R){
  var h='';
  p.rows.forEach(function(r,i){
   if(i%5===0)h+='<div class="card care-year-ledger" style="border-left:5px solid #3b82f6"><h2 style="font-size:17px">重度照護逐年明細（'+r.a+' 至 '+p.rows[Math.min(i+4,p.rows.length-1)].a+' 歲）</h2>';
-  h+='<div class="care-year-row" style="padding:6px 8px;margin:4px 0;border:1px solid #e2e8f0;border-radius:7px;color:#334155;font-size:13px;line-height:1.4"><b>'+r.a+' 歲'+(r.pending?'（有待確認給付）':'')+'</b>　生活 '+careWan(r.base)+'｜照護 '+careWan(r.care)+'<br>保險 '+careWan(r.ins)+'｜政府現金 '+careWan(r.gov)+'｜抵服務 '+careWan(r.svc)+(r.carry>0?'｜前期給付留存 '+careWan(r.carry):'')+'<br>扣給付後需自備 '+careWan(r.net)+(r.draw===null?'':'｜照護池 '+careWan(r.begin)+' → '+careWan(r.end)+'｜未支應 '+careWan(r.loss))+'</div>';
+  h+='<div class="care-year-row" style="padding:6px 8px;margin:4px 0;border:1px solid #e2e8f0;border-radius:7px;color:#334155;font-size:13px;line-height:1.4"><b>'+r.a+' 歲'+(r.pending?'（有待確認給付）':'')+'</b>　生活 '+careWan(r.base)+'｜照護 '+careWan(r.care)+'<br>保險 '+careWan(r.ins)+'｜政府現金 '+careWan(r.gov)+'｜抵服務 '+careWan(r.svc)+(r.carry>0?'｜前期給付留存 '+careWan(r.carry):'')+'<br>扣給付後需自備 '+careGapWan(r.net)+(r.draw===null?'':'｜照護池 '+careWan(r.begin)+' → '+careWan(r.end)+'｜未支應 '+careGapWan(r.loss))+'</div>';
   if(i%5===4||i===p.rows.length-1)h+='</div>';
  });
  return h;
@@ -641,7 +642,7 @@ sc.addEventListener('pointerdown',function(e){x0=e.clientX;y0=e.clientY;moved=fa
 sc.addEventListener('pointermove',function(e){if(x0===null)return;var dx=e.clientX-x0,dy=e.clientY-y0;if(Math.abs(dx)>Math.abs(dy)||moved){moved=true;RY+=dx*0.6;x0=e.clientX;y0=e.clientY;applyRot();e.preventDefault()}});
 ['pointerup','pointercancel','pointerleave'].forEach(function(n){sc.addEventListener(n,function(){x0=null})})}
 function gap3d(R){var rows=gapRows(R),T=[];
-rows.forEach(function(g){if(g.dis){var d=g.dis;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'失能<br><span style="color:#475569">'+(!d.dKnown?'待確認':d.need===0?'另見說明':d.gap>0?'缺 '+wan(d.gap):'見保單')+'</span>'});return;}if(g.ltc){var l=g.ltc;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'長照<br><span style="color:#475569">'+(!l.lKnown?'待確認':l.priv>0?'有保單':'無保單')+'</span>'});return;}var p=g.need>0?clamp(g.have/g.need,0,1):1,gap=Math.max(g.need-g.have,0);
+rows.forEach(function(g){if(g.dis){var d=g.dis;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'失能<br><span style="color:#475569">'+(!d.dKnown?'待確認':d.need===0?'另見說明':d.gap>0?'缺 '+careGapWan(d.gap):'見保單')+'</span>'});return;}if(g.ltc){var l=g.ltc;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'長照<br><span style="color:#475569">'+(!l.lKnown?'待確認':l.priv>0?'有保單':'無保單')+'</span>'});return;}var p=g.need>0?clamp(g.have/g.need,0,1):1,gap=Math.max(g.need-g.have,0);
 T.push({parts:[{frac:Math.max(p,0.02),col:C_HAVE}].concat(gap>0?[{frac:1-p,col:C_GAP}]:[]),
 lab:g.ic+'<br><span style="font-size:13px;color:#1f2a44">'+({'退休準備':'退休','身故':'身故','住院醫療':'住院','重大傷病':'重傷','失能':'失能','長期照顧':'長照','教育金':'教育','緊急備用金':'備用金'}[g.n.replace(/（.*$/,'')]||g.n.slice(0,3))+'</span><br><span style="color:'+(gap>0?'#dc2626':'#16a34a')+'">'+(gap>0?'缺 '+wan(gap):'夠 ✓')+'</span>'})});
 var GA=gapAns(R);return '<div class="card tilt">'+QA('🧊','哪些項目還有缺口？',GA.n?GA.n+' 項不足，最大缺口是「'+GA.top.n+'」，約 '+wan(GA.top.gap)+'。':(careSkipped()?'其他已評估項目未列出金額缺口；照護未評估。':'未列出金額缺口；失能與長照狀況請見下方說明。'),GA.n?'o':'g')+'<div class="lead">每座塔的高度＝這一項「需要」的 100%。綠色是已準備的，紅色斜線是缺的。可左右拖曳或按鈕轉動。</div>'+scene3d('gap',T,170)+'<div class="lg3"><span><b style="background:#14b8a6"></b>已準備</span><span><b style="background:#f87171"></b>缺口</span></div><div style="font-size:14px;color:var(--sub);margin-top:6px">塔高只表示比例，實際金額看下面的橫條與文字。</div></div>'}
