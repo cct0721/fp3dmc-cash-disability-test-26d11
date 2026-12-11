@@ -140,8 +140,6 @@ var STEPS=[
 {t:'資產與負債',ic:'🏠',lead:'單位是「萬元」。例如 150 就是 150 萬。',f:[
 {id:'cash',l:'現金與存款',u:'萬',s:10,min:0,max:100000,def:60},
 {id:'inv',l:'投資（股票、基金、ETF、投資型保單）',u:'萬',s:10,min:0,max:100000,def:200},
-{id:'care_rcash',l:'現金與存款：已預留而不動用',u:'萬',s:1,min:0,max:100000,blank:true,def:'',h:'僅填已留給備用金、教育、退休等用途且不打算動用的存款；沒有請填 0，待確認請留空。'},
-{id:'care_rinv',l:'投資：已預留或不可變現',u:'萬',s:1,min:0,max:100000,blank:true,def:'',h:'填已留給其他用途或當下不可變現的投資，每筆只填一次；沒有請填 0，待確認請留空。'},
 {id:'dvp',live:1,l:'其中：配息基金的本金（已包含在上面「投資」裡）',u:'萬',s:10,min:0,max:100000,def:0,h:'白話：配息基金每月配的錢，已經算成收入了，所以它的本金不再用投資報酬率去成長，也不拿來提領，只放著收配息。沒有配息基金就填 0。'},
 {id:'house',l:'不動產（市值）',u:'萬',s:50,min:0,max:100000,def:1800,h:'自住房屋也填，但退休試算不會拿來花。'},
 {id:'oas',l:'其他資產（黃金、珠寶古董、藝術品、股權、專利商標）',u:'萬',s:10,min:0,max:100000,def:0,h:'白話：除了現金、投資、房子以外，值錢但不好馬上賣的東西，估個現在可賣的價格，合計填入。沒有就填 0。處理方式：算進總資產、淨資產、負債占資產、資產圓餅和健康分數；但不算進「退休夠不夠用」的可動用資金，因為不易變現、也不賺固定報酬。'},
@@ -165,15 +163,17 @@ var STEPS=[
 {id:'cri',l:'重大疾病：確診一次金',u:'萬',s:10,min:0,max:10000,def:100},
 {id:'can',l:'癌症：一次金或療程給付合計',u:'萬',s:10,min:0,max:10000,def:50},
 {id:'h5',type:'hdr',l:'♿ 重度照護壓力試算'},
+{id:'care_tier',type:'chip',def:0},{id:'care_board',type:'chip',def:0},
 {id:'severe_base_m',l:'每月尚未有其他財源支應的基本生活費',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'只填未由其他財源支應的自己的基本生活費；已含在機構報價內的膳宿不重複填。沒有請填 0，未知留空。'},
 {id:'severe_base_y',l:'基本生活費需支應的年數',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'無預設。只在基本生活費為正數時需要填寫。'},
-{id:'care_tier',type:'chip',def:0},{id:'care_board',type:'chip',def:0},
 {id:'dis_care_m',l:'自訂每月照護費（可覆蓋情境金額）',u:'元',s:1000,min:0,max:500000,blank:true,def:'',h:'留空採所選情境金額。已有報價請填實際月費，填 0 表示不用加計照護費。未選情境且留空表示未知。若用補助後自付額，下方不重扣同筆補助。'},
 {id:'dis_care_y',l:'預估要另付照護費的年數',u:'年',s:1,min:1,max:60,blank:true,def:'',h:'無預設。照護的時間不等於平均壽命。只在每月照護費為正數時需要填寫。'},
 {id:'both_dis',l:'同一事件：已確認可領的失能險總額',u:'萬',s:0.1,min:0,max:100000,blank:true,def:'',h:'僅填依實際保單確認可與下列金額並領的總額；確定無填 0，未確認留空。'},
 {id:'both_ltc',l:'同一事件：已確認可並領的長照險總額',u:'萬',s:0.1,min:0,max:100000,blank:true,def:'',h:'核對觀察期、給付條件及上限。確定無填 0，未確認留空。'},
 {id:'both_gov',l:'同一事件：已確認政府現金給付總額',u:'萬',s:0.1,min:0,max:100000,blank:true,def:'',h:'只填可適用於本情境的已確認現金；不含服務補助。確定無填 0，未確認留空。'},
 {id:'both_service',l:'同一事件：已核定且會使用的服務補助',u:'萬',s:0.1,min:0,max:100000,blank:true,def:'',h:'不是現金。只抵尚未扣補助的核定合格照護費。已用補助後自付額時填 0；未確認留空。'},
+{id:'care_rcash',l:'現金與存款：已預留而不動用',u:'萬',s:1,min:0,max:100000,blank:true,def:'',h:'僅填已留給備用金、教育、退休等用途且不打算動用的存款；沒有請填 0，待確認請留空。'},
+{id:'care_rinv',l:'投資：已預留或不可變現',u:'萬',s:1,min:0,max:100000,blank:true,def:'',h:'填已留給其他用途或當下不可變現的投資，每筆只填一次；沒有請填 0，待確認請留空。'},
 {id:'both_eligible',l:'上方照護費內尚未扣抵的核定合格服務費',u:'萬',s:0.1,min:0,max:100000,blank:true,def:'',h:'僅在服務補助為正數時填，金額必須已包含在上方照護費內。用補助後自付額請填 0。'}]},
 {t:'退休與目標',ic:'🎯',lead:'用今天的物價想就好，系統會自動換算通膨。',f:[
 {id:'rmon',l:'退休後每月想花',u:'元',s:5000,min:0,max:1000000,def:65000,h:'用今天的物價來算。'},
@@ -225,16 +225,19 @@ function wan(x){x=Math.round(x);if(Math.abs(x)>=10000)return fmt(x/10000,2)+' �
 function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 var CARE_TIERS={1:{name:'基本',m:30000,desc:'居家外籍看護薪資及相關費用例；未完整含替班、申辦、生活支出及耗材。'},2:{name:'中等',m:38000,desc:'居家看護費用例 30,000 元＋耗材、營養品及醫療雜支 8,000 元；未必涵蓋替班或個人生活費。'},3:{name:'較高',m:50000,desc:'護理之家費用例 45,000 元＋雜支／耗材 5,000 元；膳宿以機構報價為準，另確認保證金、復健、住院與特殊醫療。'}};
-function chooseCareTier(v){var y=window.scrollY;setv('care_tier',v,true);setv('care_board',0,true);drawFill();window.scrollTo(0,y);var b=document.querySelector('[data-care-tier="'+v+'"]');if(b)b.focus({preventScroll:true});}
+function careSkipped(){return num('care_tier')===4;}
+var CARE_SKIP_NOTE='本次未做重度照護壓力試算，未評估照護需求或缺口。';
+function chooseCareTier(v){var y=window.scrollY;clearRenderedReport();setv('care_tier',v,true);setv('care_board',0,true);drawFill();window.scrollTo(0,y);var b=document.querySelector('[data-care-tier="'+v+'"]');if(b)b.focus({preventScroll:true});}
 function chooseCareBoard(){var y=window.scrollY;setv('care_board',num('care_board')===1?0:1,true);drawFill();window.scrollTo(0,y);document.querySelector('#care-board').focus({preventScroll:true});}
 function tierField(){var selected=num('care_tier'),checked=num('care_board')===1,h='<div class="f" id="care-choices"><label>照護預算情境（非照護品質分級）</label><div class="h">三種台灣費用例，照護場域、服務範圍不同，不能互換。未選也可自己填月費。選擇不改年數。</div><div class="chips">';
  Object.keys(CARE_TIERS).forEach(function(k){var t=CARE_TIERS[k],on=+k===selected;h+='<button type="button" data-care-tier="'+k+'" aria-pressed="'+on+'" class="chip'+(on?' on':'')+'" onclick="chooseCareTier('+k+')">'+t.name+'<br>'+fmt(t.m)+' 元</button>'});
- if(selected)h+='<button type="button" data-care-tier="0" class="chip" onclick="chooseCareTier(0)">取消選擇</button>';
- h+='</div>'+(selected?'<div class="h" style="margin-top:12px">'+CARE_TIERS[selected].desc+'</div>':'');
+ h+='<button type="button" data-care-tier="4" aria-pressed="'+careSkipped()+'" class="chip'+(careSkipped()?' on':'')+'" onclick="chooseCareTier(4)">不做這項壓力試算</button>';
+ if(selected&&!careSkipped())h+='<button type="button" data-care-tier="0" class="chip" onclick="chooseCareTier(0)">取消選擇</button>';
+ h+='</div>'+(careSkipped()?'<div class="h" style="margin-top:12px">這次不計入照護試算。其他健檢項目照常；選回任一預算可繼續填寫。</div>':selected?'<div class="h" style="margin-top:12px">'+CARE_TIERS[selected].desc+'</div>':'');
  if(selected===3)h+='<div class="ahint"><b>請先核對機構膳宿</b><br>若機構收費已含膳食、住宿，這部分請從上方「基本生活費」排除，只留未包含的支出；若已無其餘生活費，請填 0。若兩筆費用適用期間不同，應先調整生活費與期間，不要把全期重複計入。<br><button type="button" id="care-board" class="chip'+(checked?' on':'')+'" aria-pressed="'+checked+'" onclick="chooseCareBoard()">'+(checked?'已確認膳宿不重複':'確認膳宿未重複計入')+'</button></div>';
  return h+'</div>';}
 function field(x){
- if(x.id==='care_tier')return tierField();if(x.id==='care_board')return '';
+ if(x.id==='care_tier')return tierField();if(x.id==='care_board'||(careSkipped()&&/^(severe_base_[my]|dis_care_[my]|both_(dis|ltc|gov|service|eligible)|care_r(cash|inv))$/.test(x.id)))return '';
 if(x.type==='hdr')return '<div class="hdr">'+x.l+'</div>';
 var h='<div class="f">';
 if(x.type==='text'){h+='<label>'+x.l+'</label><div class="st"><div class="box"><input type="text" autocomplete="off" style="text-align:left;padding:0 14px;font-size:20px" value="'+esc(D[x.id])+'" oninput="setv(\''+x.id+'\',this.value,true)"></div></div>';return h+'</div>'}
@@ -340,7 +343,7 @@ function pbar(v,mx,c){return '<div class="bar" style="height:16px;margin:3px 0">
 function planCard(R){var P=planCalc(R),h='<div class="card">'+QA('🔄','照建議補齊後，會改善多少？','退休達成率 '+fmt(P.ach0,0)+'% → '+fmt(P.ach1,0)+'%；保障準備度 '+fmt(P.cov,0)+'% → 100%；備用金 '+fmt(P.em0,1)+' → '+fmt(P.em1,1)+' 個月。',(P.ach0>=100&&P.cov>=100&&P.em0>=6)?'g':'o')+'<div class="lead">「規劃後」＝照建議補齊以後的樣子。</div>';
 function row(t,a,b,mx,fa,fb,ca,note){return '<div class="pvr"><div class="pvt">'+t+'</div><div class="pvl"><span>規劃前</span><b style="color:'+ca+'">'+fa+'</b></div>'+pbar(a,mx,ca)+'<div class="pvl"><span>規劃後</span><b style="color:#16a34a">'+fb+'</b></div>'+pbar(b,mx,'#16a34a')+(note?'<div class="d2">'+note+'</div>':'')+'</div>'}
 h+=row('退休準備達成率',P.ach0,P.ach1,100,fmt(P.ach0,0)+'%',fmt(P.ach1,0)+'%',colOf(clamp(P.ach0,0,100)),R.ach>=1?'已經達成，不用另外補。':(R.extraRound>0&&R.cashAfter>0?'規劃後＝每月多投入 '+fmt(R.extraRound)+' 元（其他不變）。':'原定全額扣款後現金不足時，不把增加投資列為可行方案。'));
-h+=row('保障準備度（各類取最低）',P.cov,100,100,fmt(P.cov,0)+'%','100%',colOf(clamp(P.cov,0,100)),P.gapT>0.5?'目前最大單一事件缺口約 '+wan(P.gapT)+'（'+P.worstK+'）；各事件分別評估、不合計，規劃後＝逐類補齊。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。');
+h+=row('保障準備度（各類取最低）',P.cov,100,100,fmt(P.cov,0)+'%','100%',colOf(clamp(P.cov,0,100)),P.gapT>0.5?'目前最大單一事件缺口約 '+wan(P.gapT)+'（'+P.worstK+'）；各事件分別評估、不合計，規劃後＝逐類補齊。':(careSkipped()?'其他已評估保障未列出金額缺口；照護未評估。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。'));
 h+=row('備用金可撐',P.em0,P.em1,6,fmt(P.em0,1)+' 個月',fmt(P.em1,1)+' 個月',colOf(clamp(P.em0/6*100,0,100)),P.em0<6?'規劃後＝補到 6 個月（還差 '+wan(R.emGap)+'）。':'已超過 6 個月。');
 h+='<div class="note">達成率與備用金的算法同本頁其他卡片；保障準備度＝各類保障各自「已有÷需要」，取最低一類（各事件分別評估、不合計；每類最多 100%；保單待確認的失能與長照不列入）。「規劃後」是假設情境，不是保證。</div></div>';return h}
 function adjCard(R){var ops=[];if(R.extraRound>0&&R.cashAfter>0)ops.push('每月多投入 '+fmt(R.extraRound)+' 元');if(R.delay)ops.push('晚 '+R.delay+' 年退休');if(R.cutTo)ops.push('退休後每月花費降到 '+fmt(R.cutTo)+' 元');
@@ -387,7 +390,8 @@ function selfFund(R){
 function educationAvailable(R){var cashFree=Math.max(num('cash')-R.emNeed,0),invFree=0;if(R.asm&&R.ach>=1&&R.simBase){var iv0=invG(),slo=0,shi=iv0;for(var i=0;i<22;i++){var smd=(slo+shi)/2,so={};for(var sk in R.simBase)so[sk]=R.simBase[sk];so.inv0=iv0-smd;if(sim(so).ach>=1)slo=smd;else shi=smd}invFree=slo}return cashFree+invFree;}
 function careWan(v){return fmt(v,4)+' 萬';}
 function severeCare(R){
- var p=R.prot.find(function(x){return x.dis}),F=selfFund(R),f=F.rows[p.k];
+ var p=R.prot.find(function(x){return x.dis});if(!p)return '<p class="care-skipped-note" style="color:#475569;font-weight:700">'+CARE_SKIP_NOTE+'</p>';
+ var F=selfFund(R),f=F.rows[p.k];
  var h='<section class="severe-care" style="margin:14px 0;padding:13px;border:2px solid #2563eb;border-radius:14px;background:#f8fafc;color:#1e293b"><b style="font-size:20px">重度照護壓力試算</b><div>一個較重的示例情境，並非最壞情況上限，也不預測個人存活、失能等級或給付資格。</div>';
  if(p.costPending)h+='<div style="margin-top:8px;color:#92400e"><b>'+(p.boardPending?'請確認機構費用是否含膳宿，先排除重複生活費，再算缺口。':'費用或年數待填，尚無法判斷夠不夠。')+'</b></div>';
  var tierNote=p.tier?'預算情境：'+p.tier.name+'（'+fmt(p.tier.m)+' 元／月示例'+(p.override?'，本次以自訂月費為準':'')+'）。'+p.tier.desc:'預算情境：'+(p.override?'自訂月費（未套用三種示例）。':'未選情境、未填月費。');
@@ -399,7 +403,7 @@ function severeCare(R){
  h+='<div style="margin-top:8px"><b>③ 還要自備多少？</b><br>'+(p.costPending?'費用待確認，暫不估自備金額。':F.reason?F.reason+' 資產尚不扣抵。':'可動用 '+careWan(F.pool)+'＝（存款 '+careWan(F.cash)+' − 已預留 '+careWan(F.rc)+'）＋（投資 '+careWan(F.inv)+' − 已預留或不可變現 '+careWan(F.ri)+'）。<br>自備使用 '+careWan(f?f.draw:0)+'；<b>仍不足 '+careWan(f?f.rest:0)+'。</b> 同一筆資產只扣一次、不設定扣款順序。')+'</div>';
  return h+'<div style="margin-top:8px;font-size:14px">月費與年數可調；台灣資料、給付條件與費用範圍見下方備註。金額以今日物價試算，未含通膨；其餘保障事件不與本情境加總。若有不足，可比較自備與保險分擔；已足夠不代表需要加買。</div></section>';
 }
-function fundTxt(R){var F=selfFund(R);return F.reason?' 可動用資產仍待確認。':F.has?' 存款＋投資可動用 '+wan(F.pool)+'；各情境獨立，見合併檢視。':'';}
+function fundTxt(R){if(careSkipped())return '';var F=selfFund(R);return F.reason?' 可動用資產仍待確認。':F.has?' 存款＋投資可動用 '+wan(F.pool)+'；各情境獨立，見合併檢視。':'';}
 function gapAns(R){var goals=[],evts=[];gapRows(R).forEach(function(g){var gap=Math.max(g.need-g.have,0);if(gap<=0.5)return;(g.evt?evts:goals).push({n:g.n,gap:gap})});
 var gs=0;goals.forEach(function(g){gs+=g.gap});goals.sort(function(a,b){return b.gap-a.gap});evts.sort(function(a,b){return b.gap-a.gap});
 var all=goals.concat(evts).sort(function(a,b){return b.gap-a.gap});
@@ -591,7 +595,7 @@ function gap3d(R){var rows=gapRows(R),T=[];
 rows.forEach(function(g){if(g.dis){var d=g.dis;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'失能<br><span style="color:#475569">'+(!d.dKnown?'待確認':d.need===0?'另見說明':d.gap>0?'缺 '+wan(d.gap):'見保單')+'</span>'});return;}if(g.ltc){var l=g.ltc;T.push({parts:[{frac:1,col:colset('#94a3b8')}],lab:'長照<br><span style="color:#475569">'+(!l.lKnown?'待確認':l.priv>0?'有保單':'無保單')+'</span>'});return;}var p=g.need>0?clamp(g.have/g.need,0,1):1,gap=Math.max(g.need-g.have,0);
 T.push({parts:[{frac:Math.max(p,0.02),col:C_HAVE}].concat(gap>0?[{frac:1-p,col:C_GAP}]:[]),
 lab:g.ic+'<br><span style="font-size:13px;color:#1f2a44">'+({'退休準備':'退休','身故':'身故','住院醫療':'住院','重大傷病':'重傷','失能':'失能','長期照顧':'長照','教育金':'教育','緊急備用金':'備用金'}[g.n.replace(/（.*$/,'')]||g.n.slice(0,3))+'</span><br><span style="color:'+(gap>0?'#dc2626':'#16a34a')+'">'+(gap>0?'缺 '+wan(gap):'夠 ✓')+'</span>'})});
-var GA=gapAns(R);return '<div class="card tilt">'+QA('🧊','哪些項目還有缺口？',GA.n?GA.n+' 項不足，最大缺口是「'+GA.top.n+'」，約 '+wan(GA.top.gap)+'。':'未列出金額缺口；失能與長照狀況請見下方說明。',GA.n?'o':'g')+'<div class="lead">每座塔的高度＝這一項「需要」的 100%。綠色是已準備的，紅色斜線是缺的。可左右拖曳或按鈕轉動。</div>'+scene3d('gap',T,170)+'<div class="lg3"><span><b style="background:#14b8a6"></b>已準備</span><span><b style="background:#f87171"></b>缺口</span></div><div style="font-size:14px;color:var(--sub);margin-top:6px">塔高只表示比例，實際金額看下面的橫條與文字。</div></div>'}
+var GA=gapAns(R);return '<div class="card tilt">'+QA('🧊','哪些項目還有缺口？',GA.n?GA.n+' 項不足，最大缺口是「'+GA.top.n+'」，約 '+wan(GA.top.gap)+'。':(careSkipped()?'其他已評估項目未列出金額缺口；照護未評估。':'未列出金額缺口；失能與長照狀況請見下方說明。'),GA.n?'o':'g')+'<div class="lead">每座塔的高度＝這一項「需要」的 100%。綠色是已準備的，紅色斜線是缺的。可左右拖曳或按鈕轉動。</div>'+scene3d('gap',T,170)+'<div class="lg3"><span><b style="background:#14b8a6"></b>已準備</span><span><b style="background:#f87171"></b>缺口</span></div><div style="font-size:14px;color:var(--sub);margin-top:6px">塔高只表示比例，實際金額看下面的橫條與文字。</div></div>'}
 function inv3d(R){var t=Math.max(R.iyTot,1);return '<div class="card tilt">'+QA('🧊','投入本金與投資報酬，各占多少？','報酬約占總額 '+fmt(Math.max(R.iyTot-R.iyPrin,0)/Math.max(R.iyTot,1)*100,0)+'%，本金 '+wan(R.iyPrin)+'。','n')+'<div class="lead">藍色是投入本金，綠色是投資報酬（高度＝總額的 100%）。</div>'+scene3d('inv',[{parts:[{frac:R.iyPrin/t,col:C_BLUE},{frac:Math.max(1-R.iyPrin/t,0),col:C_GRN}],lab:'合計 '+wan(R.iyTot)+'<br><span style="color:#2563eb">本金 '+wan(R.iyPrin)+'</span><br><span style="color:#16a34a">報酬 '+wan(R.iyTot-R.iyPrin)+'</span>'}],170)+'</div>'}
 document.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var c=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(function(el){if(el!==c){el.style.transform='';return}var r=el.getBoundingClientRect();var px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;el.style.transform='perspective(1000px) rotateX('+(-py*4).toFixed(2)+'deg) rotateY('+(px*5).toFixed(2)+'deg)'})});
 function ast3d(R,parts){var tot=0;parts.forEach(function(p){tot+=p.v});var mx=Math.max(tot,R.debt,1);
@@ -612,7 +616,7 @@ pts.push([n[2]>=3?'r':n[2]>0?'o':'g','體質','六項檢查中，'+n[0]+' 項優
 pts.push([(R.cashAfter<0||R.emMonths<3)?'r':(R.emMonths<6||R.saveRate<0.2)?'o':'g','收支與備用金',(R.cashAfter<0?'原定全額扣款後每月資金缺口 '+fmt(-R.cashAfter)+' 元':'投資前每月結餘 '+fmt(R.surplus)+' 元（儲蓄率 '+fmt(R.saveRate*100,0)+'%）')+'，備用金可撐 '+fmt(R.emMonths,1)+' 個月。']);
 pts.push([dr<50?'g':dr<70?'o':'r','負債','負債占資產 '+fmt(dr,1)+'%（參考值低於 50%）。']);
 if(R.mc)pts.push([mcSt(R.mc.rate),'退休金夠用的機率','模擬 '+fmt(R.mc.runs)+' 次，約 '+Math.round(R.mc.rate*100)+'% 夠用到 '+R.mc.S.life+' 歲（情境試算，非預測）。']);
-pts.push([GB.n?'o':'g','各項準備缺口',GB.n?'有 '+GB.n+' 項不足（'+GB.txt+'）。'+fundTxt(R):'未列出金額缺口；失能與長照狀況請見下方說明。']);
+pts.push([GB.n?'o':'g','各項準備缺口',GB.n?'有 '+GB.n+' 項不足（'+GB.txt+'）。'+fundTxt(R):(careSkipped()?'其他已評估項目未列出金額缺口；照護未評估。':'未列出金額缺口；失能與長照狀況請見下方說明。')]);
 if(R.asm)pts.push([R.ach>=1?'g':R.ach>=0.7?'o':'r','退休',R.ach>=1?'夠用，達成率 '+fmt(R.ach*100,0)+'%。':'目前不夠，達成率 '+fmt(R.ach*100,0)+'%，缺口約 '+wan(R.retGap)+'。']);
 var h='<div class="card sumpage">'+QA('🧭','整體來看，我的財務狀況如何？下一步怎麼調整？',concl,st0)
 +'<div class="smh">一、現況重點</div>';
@@ -737,7 +741,7 @@ h+='<div class="card hero"><div style="flex:1 1 100%">'+QA('🩺','整體財務�
 h+=sixCard(R);
 h+=dreamCard(R);
 h+=gap3d(R);
-var GB=gapAns(R);h+='<div class="card">'+QA('🕳️','各項準備還差多少？',GB.n?'有 '+GB.n+' 項不足（'+GB.txt+'）。'+fundTxt(R):'未列出金額缺口；失能與長照狀況請見下方說明。',GB.n?'o':'g')+'<div class="lead">綠色是已準備好的，紅色斜線是還缺的。</div>'+gapChart(R)+'</div>';
+var GB=gapAns(R);h+='<div class="card">'+QA('🕳️','各項準備還差多少？',GB.n?'有 '+GB.n+' 項不足（'+GB.txt+'）。'+fundTxt(R):(careSkipped()?'其他已評估項目未列出金額缺口；照護未評估。':'未列出金額缺口；失能與長照狀況請見下方說明。'),GB.n?'o':'g')+'<div class="lead">綠色是已準備好的，紅色斜線是還缺的。</div>'+gapChart(R)+'</div>';
 // radar + bars
 var DS=R.dim.slice().sort(function(a,b){return b.s-a.s});h+='<div class="card">'+QA('📊','五個面向，哪裡強、哪裡弱？','最強是「'+DS[0].k+'」（'+Math.round(DS[0].s)+' 分），最弱是「'+DS[DS.length-1].k+'」（'+Math.round(DS[DS.length-1].s)+' 分）。',stOf(DS[DS.length-1].s))+'<div style="text-align:center">'+dim3d(R.dim)+'</div>';
 R.dim.forEach(function(d){h+='<div class="row"><span class="n">'+d.k+'</span><span class="b"><i style="width:'+Math.round(d.s)+'%;background:'+colOf(d.s)+'"></i></span><span class="x" style="color:'+colOf(d.s)+'">'+Math.round(d.s)+'</span></div>'});
@@ -852,7 +856,7 @@ function t(k){return kc(scs(d[k]),k+' '+Math.round(d[k])+' 分')}
 var a=scs(d['備用金']);rows.push([a,t('備用金'),a==='g'?'現金可撐約 '+kg(fmt(R.emMonths,1)+' 個月')+'，'+kg('夠用')+'。':'現金只夠撐約 '+kc(a,fmt(R.emMonths,1)+' 個月')+'，'+kb('建議存到 6 個月生活費')+'。']);
 a=scs(d['儲蓄力']);rows.push([a,t('儲蓄力'),R.cashAfter<0?'原定全額扣款後每月資金缺口 '+fmt(-R.cashAfter)+' 元。':a==='g'?'投資前可儲蓄率 '+kg(fmt(R.saveRate*100,0)+'%')+'，達到建議的 20% 以上。':'每月只存下收入的 '+kc(a,fmt(Math.max(R.saveRate,0)*100,0)+'%')+'，'+kb('建議提高到 20% 以上')+'。']);
 a=scs(d['負債']);rows.push([a,t('負債'),a==='g'?'負債占資產 '+kg(fmt(R.debtRatio*100,0)+'%')+'，每月還款占收入 '+kg(fmt(R.burden*100,0)+'%')+'，壓力小。':'負債占資產 '+kc(a,fmt(R.debtRatio*100,0)+'%')+'、還款占收入 '+kc(a,fmt(R.burden*100,0)+'%')+'，'+kc(a,'偏重')+'，'+kb('先別增加新貸款')+'。']);
-a=scs(d['保障']);rows.push([a,t('保障'),gapN?'有 '+kc(a,gapN+' 類')+'保障不夠，'+kb('往下看「保障缺口檢查」，先補缺口最大的一類')+'。':kg('未列出金額缺口；照護試算的待確認資訊請見照護卡')+'。']);
+a=scs(d['保障']);rows.push([a,t('保障'),gapN?'有 '+kc(a,gapN+' 類')+'保障不夠，'+kb('往下看「保障缺口檢查」，先補缺口最大的一類')+'。':kg((careSkipped()?'其他已評估保障未列出金額缺口；照護未評估':'未列出金額缺口；照護試算的待確認資訊請見照護卡'))+'。']);
 if(d['退休']!==undefined){a=scs(d['退休']);rows.push([a,t('退休'),d['退休']>=100?kg('照目前計畫，退休金夠用')+'。':d['退休']>=75?kc(a,'接近夠用')+'，'+kb('再多存一點就穩了')+'。':kc(a,'明顯不足')+'，'+kb('往下看「退休夠不夠用」的補救方向')+'。'])}
 var mn=R.dim[0],mx=R.dim[0];R.dim.forEach(function(x){if(x.s<mn.s)mn=x;if(x.s>mx.s)mx=x});var vs=scs(mn.s);
 var verdict=mn.s>=75?'結論：五個面向都在及格以上，維持現狀，每年檢查一次。':'結論：最強是「'+mx.k+'」，最弱是「'+mn.k+'」（'+Math.round(mn.s)+' 分），下一步先補「'+mn.k+'」。';
@@ -979,16 +983,18 @@ basis:'假設一次住院：健保自付上限 '+T.copayEvt+' 萬（民國115年
 var cNeed=T.canSelf+inc*T.canMonths/10000;
 P.push({k:'重大傷病',ic:'🎗️',need:cNeed,priv:num('cri')+num('can'),soc:0,
 basis:'假設：自費治療約 '+T.canSelf+' 萬（較重情境）＋治療期間 '+T.canMonths+' 個月收入減少。已有給付＝你填的「重大疾病一次金」加「癌症給付」，兩筆直接相加。發生哪一種事件才賠哪一種，不一定兩筆都賠；同一張保單請只填一欄，避免重複。實際以保單條款為準。'});
-var baseM=num('severe_base_m'),baseY=num('severe_base_y'),tier=CARE_TIERS[num('care_tier')],override=has('dis_care_m'),careM=override?num('dis_care_m'):tier?tier.m:0,careY=num('dis_care_y'),base=baseM*12*baseY/10000,care=careM*12*careY/10000;
+if(!careSkipped()){
+ var baseM=num('severe_base_m'),baseY=num('severe_base_y'),tier=CARE_TIERS[num('care_tier')],override=has('dis_care_m'),careM=override?num('dis_care_m'):tier?tier.m:0,careY=num('dis_care_y'),base=baseM*12*baseY/10000,care=careM*12*careY/10000;
  var a=num('both_dis'),b=num('both_ltc'),g=num('both_gov'),s=num('both_service'),e=num('both_eligible'),use=Math.min(s,e,care);
  var boardPending=num('care_tier')===3&&baseM>0&&careM>0&&num('care_board')!==1;var costPending=boardPending||!has('severe_base_m')||(!override&&!tier)||(baseM>0&&!has('severe_base_y'))||(careM>0&&!has('dis_care_y'));
  P.push({k:'重度照護',ic:'♿',need:base+care,priv:a+b,soc:0,dis:true,dKnown:!costPending&&['both_dis','both_ltc','both_gov','both_service'].every(has)&&(s===0||has('both_eligible')),costPending:costPending,boardPending:boardPending,tier:tier,override:override,base:base,care:care,baseM:baseM,baseY:baseY,careM:careM,careY:careY,pDis:a,pLtc:b,govCash:g,govService:use,serviceEntered:s,serviceEligible:e,dGov:g+use,basis:'一個情境，基本生活與付費照護各計一次；僅減去確認可同時使用的保險與適用政府福利。'});
 
+ }
 P.forEach(function(p){p.confirmedSoc=p.dis?p.dGov:p.soc;p.gap=Math.max(p.need-p.priv-p.confirmedSoc,0);p.potentialGap=p.gap});
 return P}
 function protCard(R){var P=R.prot,mx=1;
 var gapN=P.filter(function(p){return p.gap>0.5&&!(p.dis&&p.costPending)}).length;
-var h='<div class="card" style="border-left:6px solid #3b82f6">'+severeCare(R)+''+QA('🛡️','家人與自己的保障夠不夠？',gapN?P.length+' 類中有 '+gapN+' 類有已估不足；各情境不合計。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。',gapN?'o':'g')+'<div class="lead">每一類各自評估：需要多少、政府保險給多少、你的保單給多少。紅色斜線就是缺口。<b>'+(gapN?'有 '+gapN+' 類有缺口。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。')+'</b></div>';
+var h='<div class="card" style="border-left:6px solid #3b82f6">'+severeCare(R)+''+QA('🛡️','家人與自己的保障夠不夠？',gapN?P.length+' 類中有 '+gapN+' 類有已估不足；各情境不合計。':(careSkipped()?'其他已評估保障未列出金額缺口；照護未評估。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。'),gapN?'o':'g')+'<div class="lead">每一類各自評估：需要多少、政府保險給多少、你的保單給多少。紅色斜線就是缺口。<b>'+(gapN?'有 '+gapN+' 類有缺口。':(careSkipped()?'其他已評估保障未列出金額缺口；照護未評估。':'未列出金額缺口；照護試算的待確認資訊請見照護卡。'))+'</b></div>';
 h+='<div class="legend"><span><i style="background:#3b82f6"></i>社會保險（估）</span><span><i style="background:#14b8a6"></i>你的保單</span><span><i style="background:repeating-linear-gradient(45deg,#f87171,#f87171 6px,#fecaca 6px,#fecaca 12px)"></i>缺口</span></div>';
 P.forEach(function(p){if(p.dis)return;var tot=p.priv+p.soc;mx=Math.max(p.need,tot,1);var w=function(v){return (Math.min(v,mx)/mx*100).toFixed(1)+'%'};
 var pct=p.need>0?Math.min(tot/p.need,1)*100:100;
@@ -1002,13 +1008,13 @@ h+='<div style="font-size:13px;color:var(--sub);margin-top:4px">深色細線＝�
 h+='<div class="pc">🛡️ 保障缺口檢查（續）</div>'; h+='<div class="note"><b>資料來源與假設：</b><br>'
 +'【查證】健保住院自付上限：每次 5.7 萬、每年 9.5 萬（衛福部／健保署，民國115年）。<br>'
 +'【查證】勞保：喪葬津貼5個月（有遺屬）；遺屬與失能年金＝平均月投保薪資×年資×1.55%（失能年金最低4,000元），眷屬每人加計25%最多50%；失能一次金最高1,200日；投保薪資上限45,800元（勞保局、勞動部）。<br>'
-+'【查證】長照需要等級與不同服務的給付額度、自付比例見衛福部長照專區，不用統一比例推估個案。<br>'
-+'【三種照護預算】基本 30,000 元為居家外籍看護雇主支出例；中等 38,000 元含同類看護與 8,000 元耗材／營養品／醫療雜支；較高 50,000 元為護理之家及耗材示例（非上限，另有範例資料的失能機構約 35,000 至 60,000 元／月區間，項目與地點各異）。三種非品質分級。<a href="https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/463/relfile/77682/359591/35437a83-8b98-4381-90de-af6236c2acdc.pdf" target="_blank" rel="noopener noreferrer">高雄市護理之家暨住宿式機構收費標準</a>所列部分長期照護費含住房、膳食等，依實際報價避免重算；醫療、復健、保證金及耗材另確認。<br>【台灣費用例】<a href="https://news.tvbs.com.tw/life/4004992" target="_blank" rel="noopener noreferrer">TVBS（2026）</a>：外籍看護約2.6萬至3.2萬元／月，住宿機構約4萬元起；日照補助後2,000至4,000元／月為特定個案，不是未補助總價或通用自付額。<a href="https://mimd.com.tw/blog/24h-caregiver-cost" target="_blank" rel="noopener noreferrer">萬通人力（2026）</a>：外籍居家看護雇主負擔約2.6萬至3.5萬元／月（含勞健保、就安費及加班，部分替班、申辦與生活費另計）；短期本籍24小時看護3,200至4,500元／日，不直接與長聘月費比較。<a href="https://www.businesstoday.com.tw/article/category/183030/post/202509180004/" target="_blank" rel="noopener noreferrer">今周刊（2025）</a>：失智照護案例含耗材，居家外籍看護3.8萬元／月，護理之家5萬元／月。實際依地區、時數與病況，另確認器材、交通、復健、醫療、尿布耗材等是否含在報價內。資格未確認的給付不先扣。<br>'
-+'【給付條件】<a href="https://law.lia-roc.org.tw/Law/Article?lawno=2&amp;lsid=FL077956" target="_blank" rel="noopener noreferrer">長照示範條款第2條</a>另看生理功能或認知障礙等條件；<a href="https://law.fsc.gov.tw/LawContent.aspx?id=GL002746" target="_blank" rel="noopener noreferrer">金管會傷害險失能表修正</a>只適用對應的傷害險條款。失能等級本身不核定長照或失能險給付。依實際保單、可否並領、期間及各項上限填入已確認金額。<br>【長照3.0】依<a href="https://1966.gov.tw/LTC/cp-6533-70777-207.html" target="_blank" rel="noopener noreferrer">衛福部申請長照服務與給付額度</a>及<a href="https://1966.gov.tw/LTC/cp-6440-82812-207.html" target="_blank" rel="noopener noreferrer">長照申請及給付辦法修正</a>，自115年1月起納入全年齡失智且失能者，仍須經評估達長照需要等級第2級以上及符合適用資格。單憑輕微失智不能推定資格或金額。部分負擔依身分、服務項目、額度而異；只把已核定且尚未扣抵的服務補助用於同一項照護費。<br>【台灣年數例】<a href="https://news.tvbs.com.tw/life/4004992" target="_blank" rel="noopener noreferrer">TVBS（2026）</a>報導長照家庭照顧約8至9年，非個人存活或付費照護年數。<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8517422/" target="_blank" rel="noopener noreferrer">台灣老人長期追蹤研究（2021）</a>中，死亡前中重度失能平均男性5.02年、女性5.98年；<a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0075605" target="_blank" rel="noopener noreferrer">台灣中風研究（2013）</a>估計中風後無失能8.35年、輕度0.86年、中度1.24年、重度1.39年（依中風類型有差異）。<a href="https://news.pts.org.tw/article/755873" target="_blank" rel="noopener noreferrer">公視（2025）</a>報導2023年不健康餘命7.78年；依<a href="https://www.mohw.gov.tw/dl-77223-b04b9a27-7d89-467f-b74a-7f01ca744ed8.html" target="_blank" rel="noopener noreferrer">衛福部定義</a>，這是人口統計，不等同從失能開始連續照護的時間。這些資料不作個人預設值。<br>'
++(careSkipped()?'':'【查證】長照需要等級與不同服務的給付額度、自付比例見衛福部長照專區，不用統一比例推估個案。<br>')
++(careSkipped()?'':'【三種照護預算】基本 30,000 元為居家外籍看護雇主支出例；中等 38,000 元含同類看護與 8,000 元耗材／營養品／醫療雜支；較高 50,000 元為護理之家及耗材示例（非上限，另有範例資料的失能機構約 35,000 至 60,000 元／月區間，項目與地點各異）。三種非品質分級。<a href="https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/463/relfile/77682/359591/35437a83-8b98-4381-90de-af6236c2acdc.pdf" target="_blank" rel="noopener noreferrer">高雄市護理之家暨住宿式機構收費標準</a>所列部分長期照護費含住房、膳食等，依實際報價避免重算；醫療、復健、保證金及耗材另確認。<br>【台灣費用例】<a href="https://news.tvbs.com.tw/life/4004992" target="_blank" rel="noopener noreferrer">TVBS（2026）</a>：外籍看護約2.6萬至3.2萬元／月，住宿機構約4萬元起；日照補助後2,000至4,000元／月為特定個案，不是未補助總價或通用自付額。<a href="https://mimd.com.tw/blog/24h-caregiver-cost" target="_blank" rel="noopener noreferrer">萬通人力（2026）</a>：外籍居家看護雇主負擔約2.6萬至3.5萬元／月（含勞健保、就安費及加班，部分替班、申辦與生活費另計）；短期本籍24小時看護3,200至4,500元／日，不直接與長聘月費比較。<a href="https://www.businesstoday.com.tw/article/category/183030/post/202509180004/" target="_blank" rel="noopener noreferrer">今周刊（2025）</a>：失智照護案例含耗材，居家外籍看護3.8萬元／月，護理之家5萬元／月。實際依地區、時數與病況，另確認器材、交通、復健、醫療、尿布耗材等是否含在報價內。資格未確認的給付不先扣。<br>')
++(careSkipped()?'':'【給付條件】<a href="https://law.lia-roc.org.tw/Law/Article?lawno=2&amp;lsid=FL077956" target="_blank" rel="noopener noreferrer">長照示範條款第2條</a>另看生理功能或認知障礙等條件；<a href="https://law.fsc.gov.tw/LawContent.aspx?id=GL002746" target="_blank" rel="noopener noreferrer">金管會傷害險失能表修正</a>只適用對應的傷害險條款。失能等級本身不核定長照或失能險給付。依實際保單、可否並領、期間及各項上限填入已確認金額。<br>【長照3.0】依<a href="https://1966.gov.tw/LTC/cp-6533-70777-207.html" target="_blank" rel="noopener noreferrer">衛福部申請長照服務與給付額度</a>及<a href="https://1966.gov.tw/LTC/cp-6440-82812-207.html" target="_blank" rel="noopener noreferrer">長照申請及給付辦法修正</a>，自115年1月起納入全年齡失智且失能者，仍須經評估達長照需要等級第2級以上及符合適用資格。單憑輕微失智不能推定資格或金額。部分負擔依身分、服務項目、額度而異；只把已核定且尚未扣抵的服務補助用於同一項照護費。<br>【台灣年數例】<a href="https://news.tvbs.com.tw/life/4004992" target="_blank" rel="noopener noreferrer">TVBS（2026）</a>報導長照家庭照顧約8至9年，非個人存活或付費照護年數。<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8517422/" target="_blank" rel="noopener noreferrer">台灣老人長期追蹤研究（2021）</a>中，死亡前中重度失能平均男性5.02年、女性5.98年；<a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0075605" target="_blank" rel="noopener noreferrer">台灣中風研究（2013）</a>估計中風後無失能8.35年、輕度0.86年、中度1.24年、重度1.39年（依中風類型有差異）。<a href="https://news.pts.org.tw/article/755873" target="_blank" rel="noopener noreferrer">公視（2025）</a>報導2023年不健康餘命7.78年；依<a href="https://www.mohw.gov.tw/dl-77223-b04b9a27-7d89-467f-b74a-7f01ca744ed8.html" target="_blank" rel="noopener noreferrer">衛福部定義</a>，這是人口統計，不等同從失能開始連續照護的時間。這些資料不作個人預設值。<br>')
 +'【查證】國人不健康餘命約8年（衛福部、行政院說明）；急性病床平均住院約7天（健保署年報）；癌友64%曾自費、自費用藥者近8成每月藥費逾3萬（台灣癌症基金會調查）。<br>'
 +'【查證】身故需求項目（生活費、房貸、教育、喪葬、應急金，扣配偶收入與已有保障）對照壽險公會保險需求試算問卷（www.lia-roc.org.tw）。<br>'
 +'【假設，查不到統一數字】單人房差額、自費項目約10萬、癌症自費100萬、收入中斷6個月、遺屬與失能年金是否符合領取資格。公教、軍人與自營者的社會保險未計入。<br>'
- +'【算法】各保障類別的需求為毛需求，列內先看保障，不先扣資產；重度照護情境只在保障不足後用已確認可動用資產一次。各事件各自試算，不合計；同一事件可並領的給付見重度照護試算，避免同一筆錢被重複使用。重度照護使用一個情境，生活費與照護費各自只計一次。<br>'
+ +(careSkipped()?'【算法】各保障類別的需求為毛需求，列內只看保障，不扣資產。各事件分別試算，不合計。<br>':'【算法】各保障類別的需求為毛需求，列內先看保障，不先扣資產；重度照護情境只在保障不足後用已確認可動用資產一次。各事件各自試算，不合計；同一事件可並領的給付見重度照護試算，避免同一筆錢被重複使用。重度照護使用一個情境，生活費與照護費各自只計一次。<br>')
 +'這些是概算，不是保單建議，也不構成適合度評估。</div></div>';
 return h}
 function loanHint(){var L=loanCalc();if(!L.has)return '';
