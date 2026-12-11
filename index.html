@@ -174,13 +174,13 @@ var STEPS=[
 {id:'bli_v',l:'勞保老年給付金額',u:function(){return num('bli_t')==1?'元／月':'萬（一次）'},s:function(){return num('bli_t')==1?1000:10},min:0,max:function(){return num('bli_t')==1?200000:2000},def:12000,h:'沒有勞保就填 0。月領填每月金額，一次領填總額。月領金額固定，不隨通膨增加。'},
 {id:'bli_a',ageOf:1,int:1,l:'勞保：幾歲開始領（一次領＝幾歲領取）',u:'歲',s:1,min:0,max:110,def:'',blank:1,ph:'留空＝退休即領',h:'留空＝退休時就開始領（和以前的算法一樣）。填了才會把「退休到領取」之間的收入算 0，缺口先從現金提領。'},
 {id:'lab_t',type:'chip',on:'月領年金',off:'一次領',l:'勞退（新制個人專戶）：領取方式',def:1,h:'年滿60歲且提繳年資滿15年，可選月退或一次領；未滿15年只能一次領。'},
-{id:'lab_v',l:'勞退可領金額',u:function(){return num('lab_t')==1?'元／月':'萬（一次）'},s:function(){return num('lab_t')==1?1000:10},min:0,max:function(){return num('lab_t')==1?200000:3000},def:10000,h:'可到勞保局 e 化服務試算專戶金額。月領填首期每月金額，一次領填總額。月領金額固定，不隨通膨增加。'},
+{id:'lab_v',l:'勞退可領金額',u:function(){return num('lab_t')==1?'元／月':'萬（一次）'},s:function(){return num('lab_t')==1?1000:10},min:0,max:function(){return num('lab_t')==1?200000:3000},def:10000,h:'可到勞保局 e 化服務試算專戶金額。月領填首期每月金額，一次領填總額；切換到一次領時金額預設為 0。月領金額固定，不隨通膨增加。'},
 {id:'lab_a',ageOf:1,int:1,l:'勞退：幾歲開始領（一次領＝幾歲領取）',u:'歲',s:1,min:0,max:110,def:'',blank:1,ph:'留空＝退休即領',h:'年齡必須是 0 到 110 的整數；到領取年齡之前，這筆收入算 0。'},
 {id:'oth_t',type:'chip',on:'月領年金',off:'一次領',l:'其他退休金（公教、軍警、國民年金、自訂）',def:1,h:'公教、軍警等有自己的退休制度，請依通知書或試算填入；沒有就填 0。'},
 {id:'oth_v',l:'其他退休金金額',u:function(){return num('oth_t')==1?'元／月':'萬（一次）'},s:function(){return num('oth_t')==1?1000:10},min:0,max:function(){return num('oth_t')==1?300000:5000},def:0},
 {id:'oth_a',ageOf:1,int:1,l:'其他退休金：幾歲開始領（一次領＝幾歲領取）',u:'歲',s:1,min:0,max:110,def:'',blank:1,ph:'留空＝退休即領',h:'年齡必須是 0 到 110 的整數；到領取年齡之前，這筆收入算 0。'},
 {id:'dca',l:'現在每月固定投資',u:'元',s:1000,min:0,max:1000000,def:12000},
- {id:'draw_savings',type:'chip',l:'投資資金不足時，是否用既有現金與存款補？',def:0,h:'預設不動用既有存款。不足且沒有已確認的資金來源時，試算只計入可支應的投資；輸入金額仍完整列出。'},
+ {id:'draw_savings',type:'chip',l:'投資資金不足時，是否用既有現金與存款補？',def:1,h:'預設先用當月收入餘額，不足時再用既有現金與存款補足全額；合計仍不足就暫停，不做部分扣款。'},
 {id:'iy',l:'投資年限（定時定額與現有投資都用這個年數算）',u:'年',s:1,min:0,max:60,def:'',blank:1,ph:'自動：到退休為止',h:'從今天起投資幾年。留空時，用「到退休還有幾年」。超過退休年齡的部分不計入。'},
 {id:'edu',l:'子女教育金（尚需準備）',u:'萬',s:10,min:0,max:10000,def:200,h:'沒有就填 0。'},
 {id:'eduy',l:'距離需要用到教育金還有',u:'年',s:1,min:1,max:25,def:10,h:'例如最小孩子還有幾年上大學。'},
@@ -197,7 +197,7 @@ adv:[
 ];
 var ALL=[];STEPS.forEach(function(s){s.f.concat(s.adv||[]).forEach(function(x){ALL.push(x)})});
 var D={},step=0,demo=true;
-function defaults(){var o={};ALL.forEach(function(x){o[x.id]=x.def});return o}
+function defaults(){var o={};ALL.forEach(function(x){o[x.id]=x.def});o.lab_month_v=o.lab_v;o.lab_lump_v=0;return o}
 function load(){D=defaults()}
 function save(){/* No local or network persistence. */}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},2600)}
@@ -226,7 +226,7 @@ return h}
 function gv(x,k){return typeof x[k]==='function'?x[k]():x[k]}
 function byId(id){for(var i=0;i<ALL.length;i++)if(ALL[i].id===id)return ALL[i]}
 function bump(id,dir){var x=byId(id);var v=num(id)+dir*gv(x,'s');if(x.blank&&!has(id)&&dir<0)v=0;if(x.ageOf&&!has(id))v=RETA();v=clamp(Math.round(v*100)/100,x.min,gv(x,'max'));D[id]=v;var e=document.getElementById('in_'+id);if(e)e.value=v;touched();}
-function setv(id,v,quiet){var x=byId(id);if(x.type==='text'){D[id]=v}else if(x.type==='chip'){D[id]=v}else{D[id]=v===''?(x.blank?'':0):(function(q){q=clamp(parseFloat(v)||0,x.min,gv(x,'max'));return x.int?Math.round(q):q})()}touched();if(!quiet)drawFill()}
+function setv(id,v,quiet){var x=byId(id);if(id==='lab_t'){var oldMode=num('lab_t');if(oldMode===1)D.lab_month_v=num('lab_v');else D.lab_lump_v=num('lab_v');D[id]=v;D.lab_v=num('lab_t')===1?(D.lab_month_v!==undefined?D.lab_month_v:10000):(D.lab_lump_v!==undefined?D.lab_lump_v:0)}else if(x.type==='text'){D[id]=v}else if(x.type==='chip'){D[id]=v}else{D[id]=v===''?(x.blank?'':0):(function(q){q=clamp(parseFloat(v)||0,x.min,gv(x,'max'));q=x.int?Math.round(q):q;return q})();if(id==='lab_v'){if(num('lab_t')===1)D.lab_month_v=num('lab_v');else D.lab_lump_v=num('lab_v')}}touched();if(!quiet)drawFill()}
 function touched(){if(demo){demo=false;document.getElementById('demoBadge').style.display='none'}save();var m=document.getElementById('miniScore');if(m)m.innerHTML=miniHtml();var lh=document.getElementById('loanHint');if(lh)lh.innerHTML=loanHint();var ih=document.getElementById('infHint');if(ih)ih.innerHTML=infHint();['bli_a','lab_a','oth_a'].forEach(function(k){var e=document.getElementById('ah_'+k);if(e)e.innerHTML=ageHint(k)});['enw','enw_e','dvm','dvp'].forEach(function(k){var e=document.getElementById('lv_'+k);if(e)e.innerHTML=liveH(k)})}
 function miniHtml(){var R=calc();return '目前健康分數 <b style="color:'+R.col+'">'+R.score+'</b> 分　'+R.face+' '+R.level}
 function drawFill(){
@@ -402,30 +402,39 @@ if(k==='bli'&&v>=0&&v<LAW.retAgeLabor)h+='<br><b class="o">請再確認勞保可
 if(k==='lab'&&v<60)h+='<br><b class="o">勞退一般滿 60 歲才能領</b>，請再確認。';
 return h}
 function investBudget(y){return num('inc')+passMonAt(num('age')+y)-num('exp')-num('pay');}
-function fundYear(cash,year,monthly){var target=Math.max(monthly,0),afterBills=investBudget(year),mayDraw=num('draw_savings')===1,draw=0,paid=0,unfunded=0,cashUsed=0,months=[];
- for(var m=0;m<12;m++){var before=Math.max(cash,0)*10000,livingGap=Math.max(-afterBills,0),useBills=mayDraw?Math.min(before,livingGap):0;cash=Math.max(cash-useBills/10000,0);cashUsed+=useBills;
- var monthlyCash=Math.max(afterBills,0),savingsAvailable=mayDraw?Math.max(cash*10000,0):0,available=monthlyCash+savingsAvailable,canFund=target<=0||available>=target;
- var useInvestment=canFund?Math.min(savingsAvailable,Math.max(target-monthlyCash,0)):0;cash=Math.max(cash-useInvestment/10000,0);
- var paidMonth=canFund?target:0,unfundedMonth=canFund?0:target;draw+=useInvestment;paid+=paidMonth;unfunded+=unfundedMonth;
- months.push({m:m+1,status:canFund?'funded':'paused',monthlyCash:monthlyCash,billsDraw:useBills,savingsAvailable:savingsAvailable,available:available,paid:paidMonth,draw:useInvestment,unfunded:unfundedMonth,cashBefore:before,cashAfter:Math.max(cash,0)*10000});}
- return {cash:Math.max(cash,0),paid:paid/10000,draw:draw/10000,cashUsed:cashUsed/10000,unfunded:unfunded/10000,months:months};}
+function fundYear(cash,year,monthly,planPaused){var target=Math.max(monthly,0),afterBills=investBudget(year),mayDraw=num('draw_savings')===1,draw=0,paid=0,unfunded=0,cashUsed=0,saved=0,months=[],paused=!!planPaused;
+for(var m=0;m<12;m++){var before=Math.max(cash,0)*10000,livingGap=Math.max(-afterBills,0),useBills=mayDraw?Math.min(before,livingGap):0;cash=Math.max(cash-useBills/10000,0);cashUsed+=useBills;
+var monthlyCash=Math.max(afterBills,0),cashAfterBills=Math.max(cash,0)*10000,savingsAvailable=mayDraw?cashAfterBills:0,eligibleSavings=paused?0:savingsAvailable,available=monthlyCash+eligibleSavings,canFund=target<=0||(paused?monthlyCash>=target:available>=target);
+var incomeInvested=canFund?Math.min(monthlyCash,target):0,useInvestment=canFund?Math.max(target-incomeInvested,0):0;cash=Math.max(cash-useInvestment/10000,0);
+var paidMonth=canFund?target:0,unfundedMonth=canFund?0:target,savedMonth=Math.max(monthlyCash-incomeInvested,0);cash=Math.max(cash+savedMonth/10000,0);
+if(!canFund&&target>0)paused=true;
+draw+=useInvestment;paid+=paidMonth;unfunded+=unfundedMonth;saved+=savedMonth;
+months.push({m:m+1,status:canFund?'funded':'paused',planned:target>0,monthlyCash:monthlyCash,billsDraw:useBills,savingsAvailable:savingsAvailable,eligibleSavings:eligibleSavings,available:available,incomeInvested:incomeInvested,saved:savedMonth,paid:paidMonth,draw:useInvestment,unfunded:unfundedMonth,cashBefore:before,cashAfter:Math.max(cash,0)*10000,oldCashAfter:Math.max(Math.max(cash,0)*10000-savedMonth,0),incomeOnly:paused&&canFund&&target>0&&useInvestment===0,planPaused:paused});}
+return {cash:Math.max(cash,0),paid:paid/10000,draw:draw/10000,cashUsed:cashUsed/10000,saved:saved/10000,unfunded:unfunded/10000,planPaused:paused,months:months};}
+function debitRunway(){var ret=Math.max(num('ret'),num('age')),years=iyEff(ret),monthly=num('dca');if(monthly<=0||years<=0)return null;
+var path=fundingPath(num('cash'),CASH_RATE/100,years,monthly,years),months=[];path.forEach(function(f,y){(f.months||[]).forEach(function(m){var q={};for(var k in m)q[k]=m[k];q.global=months.length+1;q.year=y+1;months.push(q)})});
+var first=null,funded=0,draw=0;for(var i=0;i<months.length;i++){var m=months[i];if(!m.planned)continue;if(m.status==='paused'){first=m;break}if(m.paid>0){funded++;draw+=m.draw||0}}
+return {years:years,total:years*12,monthly:monthly,funded:funded,first:first,draw:draw,endCash:path.length?path[path.length-1].cash:num('cash'),mayDraw:num('draw_savings')===1}}
+function runwayText(){var r=debitRunway();if(!r)return '未設定每月固定投資或投資期間。';
+if(r.first){var saved=r.first.saved||0,oldLeft=Math.max(r.first.cashAfter-saved,0);return '計畫扣款 '+fmt(r.years)+' 年（'+fmt(r.total)+' 期）；實際全額扣款 '+fmt(r.funded)+' 期；第 '+fmt(r.first.global)+' 個月（第 '+fmt(r.first.year)+' 年）資金不足，扣款停止。停止前既有存款轉入投資 '+fmt(r.draw)+' 元；第 '+fmt(r.first.global)+' 個月可用來源 '+fmt(r.first.available)+' 元，低於應扣 '+fmt(r.monthly)+' 元，不做部分扣款。當時既有存款剩 '+fmt(oldLeft)+' 元，本月未扣款收入餘額 '+fmt(saved)+' 元留作現金（現金合計 '+fmt(r.first.cashAfter)+' 元）；累積現金不會自動用來恢復這個扣款計畫，但既有投資仍依輸入的報酬率繼續推估。'}
+return '計畫扣款 '+fmt(r.years)+' 年（'+fmt(r.total)+' 期）；實際全額扣款 '+fmt(r.funded)+' 期，期間內每月都可全額扣款'+(r.draw>0?'；既有存款轉入投資 '+fmt(r.draw)+' 元':'，不需動用既有存款')+'；未投資的當期收入留作現金，期末現金約 '+fmt(Math.round(r.endCash*10000))+' 元。這只代表本次試算期間，不代表無限期。'}
 function fundingPreview(R){var gap=Math.max(-R.cashAfter,0),cash=num('cash')*10000,mayDraw=num('draw_savings')===1,path=fundYear(num('cash')*(1+CASH_RATE/100),0,R.investment),months=path.months||[],pause=null,zeroFund=null,firstFunded=null,firstPaused=null;
  for(var i=0;i<months.length;i++){if(months[i].status==='paused'&&!pause)pause=months[i];if(months[i].status==='funded'&&months[i].paid>0&&months[i].cashAfter<=0.5&&!zeroFund)zeroFund=months[i];if(months[i].status==='funded'&&months[i].paid>0&&!firstFunded)firstFunded=months[i];if(months[i].status==='paused'&&!firstPaused)firstPaused=months[i]}
  var source=months.length?months[0].available:Math.max(R.surplus,0)+(mayDraw?cash:0);
- var status=R.investment<=0?'未設定每月固定投資。':(!pause?'前 12 個月每期都可全額扣款。':'第 '+pause.m+' 月可用來源 '+fmt(pause.available)+' 元，低於應扣 '+fmt(R.investment)+' 元，本期暫停扣款，未扣 '+fmt(pause.unfunded)+' 元；不會自動改扣較小金額。');
+ var status=R.investment<=0?'未設定每月固定投資。':(!pause?'前 12 個月每期都可全額扣款。':'第 '+pause.m+' 月可用來源 '+fmt(pause.available)+' 元，低於應扣 '+fmt(R.investment)+' 元，本期停止扣款，未扣 '+fmt(pause.unfunded)+' 元；不會自動改扣較小金額。');
  if(pause){var next=months[pause.m];if(zeroFund&&zeroFund.m<pause.m)status+=' 第 '+zeroFund.m+' 月全額扣款後，存款餘額為 '+fmt(zeroFund.cashAfter)+' 元。';if(next)status+=' 第 '+next.m+' 月'+(next.status==='paused'?'仍不足，繼續暫停，存款餘額 '+fmt(next.cashAfter)+' 元，不會變成負數。':'來源足夠，恢復全額扣款。')}
- status+=' 之後若某月可用來源重新達到應扣金額，試算會在該月恢復全額扣款；實際是否自動恢復扣款，需以券商或銀行設定為準。';
+ if(pause)status+=' 停止後月份留下的收入餘額會列為現金，但不會自動用累積現金恢復這個扣款計畫；只有當月收入本身足以全額扣款時，試算才會列入該月扣款。實際是否恢復，需以券商或銀行設定與您的指示為準。';
  var actual=R.investment<=0?'未設定原定扣款。':'';if(firstFunded)actual+='第 '+firstFunded.m+' 月實際扣款 '+fmt(firstFunded.paid)+' 元，扣款後存款餘額 '+fmt(firstFunded.cashAfter)+' 元。';if(firstPaused)actual+='第 '+firstPaused.m+' 月實際扣款 0 元（原定 '+fmt(firstPaused.unfunded)+' 元暫停），存款餘額 '+fmt(firstPaused.cashAfter)+' 元。';
- return '<div class="funding-status" style="padding:12px;background:#f2f4f7;border-radius:10px;margin:12px 0"><b>投資前每月可用現金 '+fmt(R.surplus)+' 元；原定全額扣款後每月現金差額 '+fmt(R.cashAfter)+' 元（計畫情境）</b><div>原定每月固定投資 '+fmt(R.investment)+' 元是計畫金額，不代表每月都實際扣款。本期可用來源 '+fmt(source)+' 元；'+(mayDraw?'既有存款已指定可動用，餘額採全額扣款或暫停，不做部分扣款。':'未指定動用既有存款，既有存款不作為扣款來源。')+'</div><div><b>實際扣款：</b>'+actual+'</div><div>'+status+'</div><div>資產與退休試算僅計入實際可全額扣款的投資；暫停月份的原定扣款列為未扣款，不會讓存款變成負數。</div></div>';}
+ return '<div class="funding-status" style="padding:12px;background:#f2f4f7;border-radius:10px;margin:12px 0"><div style="margin-bottom:8px"><b>存款可支撐投資多久：</b>'+runwayText()+'</div><b>投資前每月可用現金 '+fmt(R.surplus)+' 元；原定全額扣款後每月現金差額 '+fmt(R.cashAfter)+' 元（計畫情境）</b><div>原定每月固定投資 '+fmt(R.investment)+' 元是計畫金額，不代表每月都實際扣款。本期可用來源 '+fmt(source)+' 元；'+(mayDraw?'既有存款已指定可動用，餘額採全額扣款或暫停，不做部分扣款。':'未指定動用既有存款，既有存款不作為扣款來源。')+'</div><div><b>實際扣款：</b>'+actual+'</div><div>'+status+'</div><div>資產與退休試算僅計入實際可全額扣款的投資；暫停月份的原定扣款列為未扣款，不會讓存款變成負數，未扣款的收入餘額會留作現金。</div></div>';}
 function sim(o){var age=num('age'),ret=o.ret,life=Math.max(num('life'),ret+1),cpi=ecpi()/100,r1=eror1()/100,r2=num('ror2')/100;
-var contrib=o.dca*12/10000,cr=CASH_RATE/100,cashP=num('cash'),invP=(o.inv0!==undefined?o.inv0:invG()),bal=cashP+invP,series=[],depl=null,balRet=null,c=0,v=0;
+var contrib=o.dca*12/10000,cr=CASH_RATE/100,cashP=num('cash'),invP=(o.inv0!==undefined?o.inv0:invG()),bal=cashP+invP,series=[],depl=null,balRet=null,c=0,v=0,paused=false;
 var lumps=srcList(ret).filter(function(x){return !x.m&&x.a<life}),gDC=0,gDV=0,cashOut=null,gEnd=o.gapEnd||0,cashAtRet=0;
 for(var a=age;a<=life;a++){
 if(a===ret){c=Math.min(cashP,Math.max(bal,0));v=bal-c}
 if(a>=ret)lumps.forEach(function(x){if(x.a===a){var L=num(x.k+'_v');bal+=L;c+=L}});
 if(a===ret)cashAtRet=c;
 series.push({a:a,v:bal,c:a>=ret?c:Math.min(cashP,Math.max(bal,0))});if(a===ret)balRet=bal;
-if(a<ret){var fy=fundYear(cashP*(1+cr),a-age,(a-age)<iyEff(ret)?o.dca:0);cashP=fy.cash;invP=invP*(1+r1)+fy.paid;bal=cashP+invP}else{
+if(a<ret){var fy=fundYear(cashP*(1+cr),a-age,(a-age)<iyEff(ret)?o.dca:0,paused);paused=fy.planPaused;cashP=fy.cash;invP=invP*(1+r1)+fy.paid;bal=cashP+invP}else{
 var sp=o.rmon*12/10000*Math.pow(1+cpi,a-age)-penAt(a,ret)*12/10000-passX(a);
 c=c*(1+r2);v=v*(1+r2);var dc=Math.min(c,sp);c-=dc;var dv=sp-dc;v-=dv;bal=c+v;
 if(gEnd&&a<gEnd){gDC+=dc;gDV+=dv}
@@ -582,14 +591,14 @@ function growthCalc(R){var age=num('age'),ret=RETA();if(!R.series||ret<=age)retu
 var contrib=num('dca')*12/10000,iy=iyEff(ret),r1=eror1()/100,cr=CASH_RATE/100,lumpR=0;
 srcList(ret).forEach(function(x){if(!x.m&&x.a===ret&&x.a<Math.max(num('life'),ret+1))lumpR+=num(x.k+'_v')});
 var by={};R.series.forEach(function(q){by[q.a]=q});
-var rows=[],sIn=0,sGr=0;
-for(var a=age;a<ret;a++){var st=by[a].v,csh=Math.min(by[a].c||0,st),fy=fundYear(csh*(1+cr),a-age,(a-age)<iy?num('dca'):0),c=fy.paid-fy.draw-fy.cashUsed,g=(st-csh)*r1+csh*cr,en=st+c+g;sIn+=c;sGr+=g;rows.push({a:a,st:st,c:c,g:g,en:en})}
+var rows=[],sIn=0,sGr=0,paused=false;
+for(var a=age;a<ret;a++){var st=by[a].v,csh=Math.min(by[a].c||0,st),fy=fundYear(csh*(1+cr),a-age,(a-age)<iy?num('dca'):0,paused);paused=fy.planPaused;var c=fy.paid-fy.draw+fy.saved-fy.cashUsed,g=(st-csh)*r1+csh*cr,en=st+c+g;sIn+=c;sGr+=g;rows.push({a:a,st:st,c:c,g:g,en:en})}
 var preLump=rows[rows.length-1].en;
 return {rows:rows,lumpR:lumpR,sIn:sIn,sGr:sGr,start:rows[0].st,end:preLump+lumpR,preLump:preLump,series:by[ret].v}}
 function growthCard(R){var G=growthCalc(R);if(!G)return '';var age=num('age'),ret=RETA(),r1=eror1();
-var h='<div class="card">'+QA('📈','我的資產，每年會長到多少？','現在 '+wan(G.start)+'，到民國 '+rocAt(ret)+' 年（'+ret+' 歲）退休時約 '+wan(G.end)+'：自己再投入 '+wan(G.sIn)+'，投資增值 '+wan(G.sGr)+(G.lumpR>0?'，退休時領一次金 '+wan(G.lumpR):'')+'。','g')
-+'<div class="lead">逐年列出：年初有多少、當年淨新增資金多少、當年投資增值多少、年底有多少。單位都是「萬」。年底就是下一年的年初。</div>';
-var hd='<div class="gyr gyh"><span>年（歲）</span><span>年初</span><span>淨新增</span><span>投資增值</span><span>年底</span></div>';
+var h='<div class="card">'+QA('📈','我的資產，每年會長到多少？','現在 '+wan(G.start)+'，到民國 '+rocAt(ret)+' 年（'+ret+' 歲）退休時約 '+wan(G.end)+'：來自當期收入的新投入 '+wan(G.sIn)+'，投資增值 '+wan(G.sGr)+(G.lumpR>0?'，退休時領一次金 '+wan(G.lumpR):'')+'。','g')
++'<div class="lead">逐年列出：年初有多少、當期收入帶來的新資產多少、當年投資增值多少、年底有多少。單位都是「萬」。當期新資產包含收入投入投資與未扣款時留在現金的收入餘額；由既有存款轉入投資只是資產位置改變，不算新增。</div>';
+var hd='<div class="gyr gyh"><span>年（歲）</span><span>年初</span><span>當期新投入</span><span>投資增值</span><span>年底</span></div>';
 var N=G.rows.length,per=10;
 for(var i=0;i<N;i+=per){var part=G.rows.slice(i,i+per);
 h+='<div class="gyg">'+hd;
@@ -597,7 +606,7 @@ part.forEach(function(r,j){h+='<div class="gyr'+(j%2?' gyz':'')+'"><span class="
 h+='</div>'}
 h+='<div class="gyg"><div class="gyr gys"><span class="gya">合計<small>'+N+' 年</small></span><span></span><span class="gyb">+'+fmt(G.sIn)+'</span><span class="gyc">+'+fmt(G.sGr)+'</span><span class="gye">'+fmt(G.preLump)+'</span></div>'
 +(G.lumpR>0?'<div class="gyl">退休時領的一次金 +'+fmt(G.lumpR)+' 萬 → 退休時資產 <b>'+fmt(G.end)+' 萬</b></div>':'<div class="gyl">退休時資產 <b>'+fmt(G.end)+' 萬</b></div>')+'</div>';
-h+='<div class="note">怎麼算：年底資產＝年初資產＋當年淨新增資金＋當年投資增值；當年投資增值＝（年初資產−現金）×年報酬率 '+fmt(r1,1)+'%，現金以 0% 利率計、不增值。賺到的錢會一起繼續增值，這就是複利。最後的退休時資產與上面「退休夠不夠用」的「預估」相同。原輸入每月投資 '+fmt(num('dca'))+' 元；依資金來源試算，首年可支應約每月 '+fmt(R.iyFundMon)+' 元，投入 '+iyEff(ret)+' 年，每年底才放進去（比實際保守一點）。報酬率是假設值，實際會上下波動，不保證，也有虧損可能；本頁不指定任何公司或商品。</div></div>';
+h+='<div class="note">怎麼算：年底資產＝年初資產＋當期新投入＋當年投資增值；當期新投入＝當期收入實際投入投資＋暫停或未扣款時留在現金的收入餘額，既有存款轉入投資不算新增。暫停後累積的現金不會自動用來恢復扣款。當年投資增值＝（年初資產−現金）×年報酬率 '+fmt(r1,1)+'%，現金以 0% 利率計、不增值。賺到的錢會一起繼續增值，這就是複利。最後的退休時資產與上面「退休夠不夠用」的「預估」相同。原輸入每月投資 '+fmt(num('dca'))+' 元；依資金來源試算，首年可支應約每月 '+fmt(R.iyFundMon)+' 元，投入 '+iyEff(ret)+' 年，每年底才放進去（比實際保守一點）。報酬率是假設值，實際會上下波動，不保證，也有虧損可能；本頁不指定任何公司或商品。</div></div>';
 return h}
 function yiw(x){x=Math.round(x);if(x>=10000){var y=Math.floor(x/10000),r=x-y*10000;return y+'億'+(r>0?fmt(r)+'萬':'')}return fmt(x)+' 萬'}
 function retCalc(R){if(!has('ror2')||!R.series)return null;var age=num('age'),ret=RETA(),life=Math.max(num('life'),ret+1),cpi=ecpi()/100,r2=num('ror2')/100,rmon=num('rmon');var FP=Math.min(num('dvp'),num('inv'));
@@ -677,7 +686,7 @@ h+='<div style="margin:12px 0 2px;font-weight:900;font-size:17px">研究建議�
 }
 h+='<div class="note">安全上限的依據：國外研究認為，退休第一年從資產領出的比例在 3.9%～4.7% 以內比較安全（Morningstar 2025 研究 3.9%、Bengen 1994 年研究 4%、2025 年更新 4.7%；美國資料，不是台灣市場的結果，也不是預測）。「今天的錢」＝用通膨每年 '+(Math.round(S.cpi*1000)/10)+'% 把退休當時的錢折回今天的購買力。'+((S.life-S.ret)!==30?'研究的退休期間是 30 年，你的規劃是 '+(S.life-S.ret)+' 年；期間較短可以稍高，較長要稍低。':'')+'</div></div>';
 return h}
-function fundingPath(cash,cr,years,monthly,iy){var path=[];for(var y=0;y<years;y++){var f=fundYear(cash*(1+cr),y,y<iy?monthly:0);path.push(f);cash=f.cash;}return path;}
+function fundingPath(cash,cr,years,monthly,iy){var path=[],paused=false;for(var y=0;y<years;y++){var f=fundYear(cash*(1+cr),y,y<iy?monthly:0,paused);paused=f.planPaused;path.push(f);cash=f.cash;}return path;}
 function mcSetup(R){var age=num('age'),ret=RETA(),life=Math.max(num('life'),ret+1),cpi=ecpi()/100,lumps=srcList(ret).filter(function(x){return !x.m&&x.a<life});
 return {dvp:Math.min(num('dvp'),num('inv')),age:age,ret:ret,life:life,cpi:cpi,r1:eror1()/100,r2:num('ror2')/100,s1:mcV1()/100,s2:mcV2()/100,start:num('cash')+invG(),startC:num('cash'),cr:CASH_RATE/100,iy:iyEff(ret),contrib:num('dca')*12/10000,fund:fundingPath(num('cash'),CASH_RATE/100,ret-age,num('dca'),iyEff(ret)),
 spAt:function(a,rm){return rm*12/10000*Math.pow(1+cpi,a-age)-penAt(a,ret)*12/10000-passX(a)},
@@ -905,7 +914,7 @@ hs.forEach(function(y){var v=e*Math.pow(1+c,y);h+='<div class="row"><span class=
 h+='<div class="note">灰色是今天的 '+fmt(e)+' 元。你的實際每月生活花費 '+fmt(ex2)+' 元，'+(ry>0?ry+' 年後（民國 '+rocAt(ret)+' 年，退休時）約要 <b>'+fmt(Math.round(ex2*Math.pow(1+c,ry)))+' 元</b>。':'')+'</div>';
 // asset projection
 var A=num('cash')+invG(),FP=Math.min(num('dvp'),num('inv')),dca=num('dca')*12/10000,cr=CASH_RATE/100,pts=[],bc=num('cash'),b=invG(),p=A;
-for(var y=0;y<=Math.max(ry,0);y++){pts.push({y:y,nom:bc+b+FP,real:(bc+b+FP)/Math.pow(1+c,y),prin:p+FP});var fy=fundYear(bc*(1+cr),y,y<iyEff(ret)?num('dca'):0);bc=fy.cash;b=b*(1+r)+fy.paid;p+=fy.paid-fy.draw-fy.cashUsed}
+for(var y=0,paused=false;y<=Math.max(ry,0);y++){pts.push({y:y,nom:bc+b+FP,real:(bc+b+FP)/Math.pow(1+c,y),prin:p+FP});var fy=fundYear(bc*(1+cr),y,y<iyEff(ret)?num('dca'):0,paused);paused=fy.planPaused;bc=fy.cash;b=b*(1+r)+fy.paid;p+=fy.paid-fy.draw+fy.saved-fy.cashUsed}
 h+='<div style="font-weight:800;font-size:18px;margin:16px 0 4px">② 照現在的存法，未來你會有多少錢？</div>';
 if(pts.length<2){h+='<div class="note">已到退休年齡，這裡不另外推估累積。</div></div>';return h}
 var W=640,H=262,pl=58,pr=14,pt=14,pb=46,my=0;pts.forEach(function(q){my=Math.max(my,q.nom,q.prin)});if(my<=0)my=1;
@@ -917,10 +926,10 @@ var last=pts[pts.length-1];
 g+='<path d="'+path('nom')+' L'+X(ry).toFixed(1)+' '+Y(0)+' L'+X(0).toFixed(1)+' '+Y(0)+'Z" fill="#14b8a6" opacity=".12"/>';
 g+='<path d="'+path('prin')+'" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="3 5"/><path d="'+path('real')+'" fill="none" stroke="#ea8a0c" stroke-width="3.5"/><path d="'+path('nom')+'" fill="none" stroke="#0f766e" stroke-width="4"/>';
 g+='<circle cx="'+X(ry).toFixed(1)+'" cy="'+Y(last.nom).toFixed(1)+'" r="5" fill="#0f766e"/><circle cx="'+X(ry).toFixed(1)+'" cy="'+Y(last.real).toFixed(1)+'" r="5" fill="#ea8a0c"/>';
-h+='<div class="legend"><span><i style="background:#0f766e"></i>帳面金額（含投資賺的）</span><span><i style="background:#ea8a0c"></i>扣掉物價上漲後，相當於今天多少</span><span><i style="background:#94a3b8"></i>只有自己存進去的錢（沒賺到）</span></div><svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+'</svg><div style="font-size:14px;color:var(--sub);text-align:right">單位：萬元</div>';
+h+='<div class="legend"><span><i style="background:#0f766e"></i>帳面金額（含投資賺的）</span><span><i style="background:#ea8a0c"></i>扣掉物價上漲後，相當於今天多少</span><span><i style="background:#94a3b8"></i>本金累計（含現在資產，不含投資增值）</span></div><svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+'</svg><div style="font-size:14px;color:var(--sub);text-align:right">單位：萬元</div>';
 h+='<div class="pc">⏳ 時間會改變金額（續）</div>'; h+='<div class="note" style="background:#ecfdf5;font-size:18px;line-height:1.6;color:#064e3b"><b>白話說：</b>你現在有 <b>'+wan(A)+'</b>（現金加投資）。照目前的存法，'+ry+' 年後（民國 '+rocAt(ret)+' 年）'+kg('帳面會變成 '+wan(last.nom))+'。但那時東西也變貴了，實際買得到的東西，'+ko('只相當於今天的 '+wan(last.real))+'。</div>';
-h+='<div class="grid" style="margin-top:8px">'+kpi('你現在有',wan(A),'現金加投資')+kpi(ry+' 年後帳面會有（民國 '+rocAt(ret)+' 年）',wan(last.nom),'還沒扣掉物價上漲','#0f766e')+kpi('相當於今天的',wan(last.real),'東西變貴後，實際買得到的量','#ea8a0c')+kpi('其中投資賺到的',wan(Math.max(last.nom-last.prin,0)),'自己存進去的共 '+wan(last.prin))+'</div>';
-h+='<div class="note"><b>怎麼看這張圖：</b>綠線是帳面上的金額，數字比較大；但未來東西會變貴，所以看橘線，才是「真正買得到多少東西」。這裡現金以 '+CASH_RATE+'% 利率計、不跟投資一起增值，只有投資與可支應的新投入用上面的報酬率推估。自住房屋和貸款沒有算進去。物價和投資報酬都是假設，實際會變動，投資也可能賠錢，請當作大概的參考。</div></div>';
+h+='<div class="grid" style="margin-top:8px">'+kpi('你現在有',wan(A),'現金加投資')+kpi(ry+' 年後帳面會有（民國 '+rocAt(ret)+' 年）',wan(last.nom),'還沒扣掉物價上漲','#0f766e')+kpi('相當於今天的',wan(last.real),'東西變貴後，實際買得到的量','#ea8a0c')+kpi('其中投資賺到的',wan(Math.max(last.nom-last.prin,0)),'本金累計 '+wan(last.prin))+'</div>';
+h+='<div class="note"><b>怎麼看這張圖：</b>綠線是帳面上的金額，數字比較大；但未來東西會變貴，所以看橘線，才是「真正買得到多少東西」。這裡現金以 '+CASH_RATE+'% 利率計、不跟投資一起增值，只有投資與可支應的新投入用上面的報酬率推估；本金累計只加入當期收入帶來的新資產（投入投資或留作現金），既有存款轉入投資只是資產位置改變；暫停扣款不列入投資，累積現金不自動恢復扣款。自住房屋和貸款沒有算進去。物價和投資報酬都是假設，實際會變動，投資也可能賠錢，請當作大概的參考。</div></div>';
 return h}
 function protCalc(R,years){var T=LAW,soc=num('soc')==1,lbs=num('lbs'),lby=num('lby'),dep=num('dep'),inc=num('inc'),exp=num('exp');
 var age=num('age'),ret=Math.max(num('ret'),age),dyrs=clamp(ret-age,1,T.disCap);
