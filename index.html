@@ -404,7 +404,7 @@ function carePlan(R){
 function careOnsetInput(){
  var s=careSpan(),r=calc(),p=carePlan(r);
  if(s.reason)return '<div class="h" style="margin-bottom:12px">'+s.reason+'</div>';
- var h='<div class="f"><label for="care-alloc">那一年，你願意拿多少錢來照護？</label><div class="h">原計畫推估 '+s.start+' 歲年初流動資產：<b>'+(p.forecast===null?'無推估':careWan(p.forecast))+'</b>（參考）。先留好退休和緊急用的錢。若那一年願意從可動用的存款與投資拿出 70 萬，就填 70，不是 700,000；沒有可用的錢就填 0。不會自動帶入。</div><div class="st"><div class="box"><input id="care-alloc" type="number" autocomplete="off" inputmode="decimal" min="0" step="any" value="'+(p.alloc==null?'':p.alloc)+'" oninput="careRecord(this,\'alloc\','+s.start+')"><span class="u">萬</span></div></div><div class="h" id="care-alloc-status">'+p.assetReason+'</div></div>';
+ var h='<div class="f"><label for="care-alloc">那一年，你願意拿多少錢來照護？</label><div class="h">原計畫推估 '+s.start+' 歲年初流動資產：<b>'+(p.forecast===null?'無推估':fmt(p.forecast)+' 萬元')+'</b>（參考）。先留好退休和緊急用的錢。若那一年願意從可動用的存款與投資拿出 70 萬，就填 70，不是 700,000；沒有可用的錢就填 0。不會自動帶入。</div><div class="st"><div class="box"><input id="care-alloc" type="number" autocomplete="off" inputmode="decimal" min="0" step="any" value="'+(p.alloc==null?'':p.alloc)+'" oninput="careRecord(this,\'alloc\','+s.start+')"><span class="u">萬</span></div></div><div class="h" id="care-alloc-status">'+p.assetReason+'</div></div>';
  h+='<div class="f"><label>每年確定會拿到哪些給付？</label><div class="h">按實際收到的年齡填，單位是萬。例如：76 歲確定領保險 10 萬，就在 76 歲的「保險現金」填 10；政府發的現金另填。確定沒有填 0，不確定就留空，先不扣。保險只合計已確認能一起領的金額。<br><br>服務補助不是現金。例如：核定補助 3 萬，可抵的照護費是 2 萬，兩格各填 3 和 2，試算只扣 2 萬。若月費已先扣掉這筆補助，服務補助填 0。</div><details open><summary style="padding:10px 0;font-weight:800">填寫各歲給付（'+s.y+' 年）</summary>';
  var book=(D.care_offsets||{})[s.start]||{};
  for(var i=0;i<s.y;i++){
