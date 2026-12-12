@@ -1397,7 +1397,7 @@ window.tocGo=function(tab,idx){show(tab);setTimeout(function(){
  setTimeout(function(){c.style.outline='none'},1800)},90)};
 window.buildToc=function(){
  var t=document.getElementById('toc');if(!t)return;
- if(window.drawReport&&!document.querySelector('#res .card'))drawReport();
+ if(window.drawReport&&!document.querySelector('#res .card')){try{drawReport()}catch(e){}}
  if(window.drawMacro)drawMacro();
  if(!document.getElementById('toccss')){var st=document.createElement('style');st.id='toccss';
   st.textContent='#toc .rh h1{font-size:26px;font-weight:900;color:#fff}#toc .rh p{font-size:15px;color:#d7f5f0;margin-top:2px}'
@@ -1441,7 +1441,7 @@ window.buildToc=function(){
     return '<button class="navr" onclick="navGo(\''+tab+'\','+i+')"><span class="navn">'+n+'</span><span>'+navTitle(c,i)+'</span></button>';
   }
   window.openNavToc=function(){
-    if(window.drawReport&&!document.querySelector('#res .card'))drawReport();
+    if(window.drawReport&&!document.querySelector('#res .card')){try{drawReport()}catch(e){}}
     if(window.drawMacro&&!document.querySelector('#macro .card'))drawMacro();
     var res=document.querySelectorAll('#res .card'),mac=document.querySelectorAll('#macro .card');
     var h='',n=0,i;
